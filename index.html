@@ -96,6 +96,12 @@ details{background:var(--card);border:1px solid var(--line);border-radius:10px;p
 summary{font-weight:600;cursor:pointer;min-height:24px}
 details p{margin:10px 0 0;font-size:15px;color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 16px;border:2px solid var(--green);border-radius:22px;background:transparent;color:var(--green);font:600 15px var(--body);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--green);color:#fff}
+.chip:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.row .rk{flex:none;width:28px;text-align:right;font-weight:600;color:var(--muted);font-size:15px}
+.row .dot{min-width:0}
 .who .hint{font-weight:400;color:var(--muted);font-size:14px}
 .who .crows .crow:last-child{border-bottom:0}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--ink)}
@@ -262,13 +268,14 @@ function viewMain(){
   h+='<div id="home" class="sec" style="gap:0">';
   if(rec.length){ h+='<div class="label" style="padding-bottom:8px">Looked at recently</div><div class="list">'+rec.map(function(t){return townRow(t);}).join('')+'</div><div style="height:22px"></div>'; }
   if(suggest.length) h+='<div class="label" style="padding-bottom:8px">Try one</div><div class="list">'+suggest.map(function(t){return townRow(t);}).join('')+'</div>';
+  h+='<a class="btn ghost" href="#/best" style="margin-top:16px">See the best places'+ARROW+'</a>';
   h+='<p class="note" style="margin-top:12px">'+esc(R.countText.replace("{n}",fmt(R.count)))+'</p></div>';
   if(!standalone){
     h+='<div class="card" id="installbox"><div class="h">Put it on your phone</div><div class="d">';
     h+= ios? 'In Safari, tap the Share button, then <b>Add to Home Screen</b>.' : 'In your browser menu, choose <b>Install app</b> or <b>Add to Home screen</b>.';
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">Install now</button></div>';
   }
-  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England and Wales), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 40</p>';
+  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England and Wales), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 41</p>';
   app.innerHTML=h;
 
   var q=document.getElementById("q"), res=document.getElementById("results"), home=document.getElementById("home");
@@ -658,11 +665,57 @@ function viewVs(aid,bid){
   app.innerHTML=h;
 }
 
+/* ---------- best places ---------- */
+var BEST={country:null,scope:null,m:1,z:null,show:25};
+function viewBest(){
+  var cur=store("ne.country"); if(!REG[cur]) cur="on";
+  var R=REG[cur], country=R.country||"Other", gb=R.cc==="gb";
+  if(BEST.country!==country){ BEST.country=country; BEST.scope=cur; BEST.z=null; BEST.show=25; }
+  var regs=Object.keys(REG).filter(function(k){return (REG[k].country||"Other")===country;}).sort(function(a,b){return REG[a].label<REG[b].label?-1:1;});
+  if(BEST.scope!=="all" && regs.indexOf(BEST.scope)<0) BEST.scope=cur;
+  var sizes=gb? [0,10000,25000,50000,100000] : [0,1000,5000,10000,50000];
+  if(BEST.z===null) BEST.z=gb?2:3;
+  var th=sizes[BEST.z], sc=BEST.scope, m=BEST.m;
+  var mets=[["Safety",1],["Affordable",0],["Food nearby",3],["All three",-1]];
+  function val(t){ if(m>=0) return t.sc[m]; var a=t.sc[0],b=t.sc[1],c=t.sc[3]; return (a==null||b==null||c==null)? null : Math.round((a+b+c)/3); }
+  var pool=TOWNS.filter(function(t){
+    if(!t.sc || /unorganized/i.test(t.kind)) return false;
+    if(sc!=="all" ? t.reg!==sc : (REG[t.reg].country||"Other")!==country) return false;
+    if((t.p||t.w)<th) return false;
+    return val(t)!=null;
+  });
+  pool.sort(function(a,b){ return val(b)-val(a) || (b.p||b.w)-(a.p||a.w); });
+  var shown=pool.slice(0,BEST.show);
+  document.title="Best places · Now Entering";
+  var h='<a class="back" href="#/">'+BACK+'Search</a>';
+  h+='<h1 id="h1" tabindex="-1" style="font-size:32px">The best places</h1>';
+  h+='<div class="chips" role="group" aria-label="Rank by">'+mets.map(function(x){ return '<button type="button" class="chip" data-m="'+x[1]+'" aria-pressed="'+(x[1]===m)+'">'+x[0]+'</button>'; }).join('')+'</div>';
+  h+='<div class="field"><label class="label" for="bs">Where</label><select class="sel" id="bs">'+regs.map(function(k){ return '<option value="'+k+'"'+(k===sc?' selected':'')+'>'+esc(REG[k].label)+'</option>'; }).join('')+'<option value="all"'+(sc==="all"?' selected':'')+'>'+(country==="Canada"?'All of Canada':'England and Wales together')+'</option></select></div>';
+  h+='<div class="field"><label class="label" for="bz">Size</label><select class="sel" id="bz">'+sizes.map(function(v,i){ return '<option value="'+i+'"'+(i===BEST.z?' selected':'')+'>'+(v? fmt(v)+(gb?' or more people in work':' or more people') : 'Any size')+'</option>'; }).join('')+'</select></div>';
+  if(!pool.length) h+='<p class="msg">No places match. Try a smaller size.</p>';
+  else {
+    h+='<div class="list" id="blist">'+shown.map(function(t,i){
+      var s=(t.p? esc(t.kind)+' · '+fmt(t.p)+' people' : fmt(t.w)+' people in work')+(sc==="all"?' · '+esc(REG[t.reg].name):'');
+      return '<a class="row" href="#/t/'+t.id+'"><span class="rk">'+(i+1)+'</span><span class="nm">'+esc(t.name)+'<small>'+s+'</small></span>'+vsDot(val(t))+'</a>';
+    }).join('')+'</div>';
+    h+='<p class="note">Showing '+shown.length+' of '+fmt(pool.length)+' places.</p>';
+    if(shown.length<pool.length) h+='<button type="button" class="btn ghost" id="bmore">Show 25 more</button>';
+  }
+  var notes={1:'Safety is based on crimes the police record, so only places we could match to a police service are listed.',0:'Affordable compares home prices with what people earn, so only places with both figures are listed.',3:'Food nearby is how easily people can get to a food store.','-1':'All three is the average of Affordable, Safety and Food nearby, for places that have all three figures.'};
+  h+='<p class="note">Out of 100, higher is better. '+notes[m]+' Scores compare places within '+(gb?'England and Wales':'Canada')+' only. Small places swing a lot from year to year, so bigger places are shown by default.</p>';
+  app.innerHTML=h;
+  Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(b){ b.addEventListener("click",function(){ BEST.m=parseInt(b.getAttribute("data-m"),10); BEST.show=25; viewBest(); }); });
+  document.getElementById("bs").addEventListener("change",function(){ BEST.scope=this.value; BEST.show=25; viewBest(); });
+  document.getElementById("bz").addEventListener("change",function(){ BEST.z=parseInt(this.value,10); BEST.show=25; viewBest(); });
+  var mb=document.getElementById("bmore"); if(mb) mb.addEventListener("click",function(){ BEST.show+=25; var y=window.scrollY; viewBest(); window.scrollTo(0,y); });
+}
+
 /* ---------- router ---------- */
 function route(){
   var h=location.hash||"#/", m;
   document.title="Now Entering";
   if((m=h.match(/^#\/t\/([a-z0-9-]+)$/))) viewTown(m[1]);
+  else if(h==="#/best") viewBest();
   else if((m=h.match(/^#\/vs\/([a-z0-9-]+)\/([a-z0-9-]+)$/))) viewVs(m[1],m[2]);
   else if((m=h.match(/^#\/vs\/([a-z0-9-]+)$/))) viewPick(m[1]);
   else if((m=h.match(/^#\/c\/([a-z0-9-]+)$/))) viewCompare(m[1]);
