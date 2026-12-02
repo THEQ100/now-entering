@@ -95,6 +95,8 @@ input::placeholder{color:var(--muted)}
 details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
 summary{font-weight:600;cursor:pointer;min-height:24px}
 details p{margin:10px 0 0;font-size:15px;color:var(--muted)}
+.who .hint{font-weight:400;color:var(--muted);font-size:14px}
+.who .crows .crow:last-child{border-bottom:0}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--ink)}
 .segb{flex:1;min-height:48px;border:0;background:#fff;color:var(--ink);font:600 15px var(--body);cursor:pointer;padding:0 8px}
 .sel{height:52px;border:2px solid var(--ink);border-radius:10px;padding:0 44px 0 16px;font:600 17px var(--body);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'%3E%3Cpath d='M2 2l6 6 6-6' fill='none' stroke='%23123' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center;color:var(--ink);width:100%;-webkit-appearance:none;appearance:none;cursor:pointer}
@@ -265,7 +267,7 @@ function viewMain(){
     h+= ios? 'In Safari, tap the Share button, then <b>Add to Home Screen</b>.' : 'In your browser menu, choose <b>Install app</b> or <b>Add to Home screen</b>.';
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">Install now</button></div>';
   }
-  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England and Wales), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 37</p>';
+  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England and Wales), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 38</p>';
   app.innerHTML=h;
 
   var q=document.getElementById("q"), res=document.getElementById("results"), home=document.getElementById("home");
@@ -381,7 +383,7 @@ function viewTown(id){
     pr("Median age",0,d1); pr("Under 15",1,p0); pr("65 and over",2,p0); pr("Household income",3,mo); pr("People per home",4,d1); pr("Live alone",5,p0);
     pr("Own their home",6,p0); pr("Born outside Canada",7,p0); pr("Degree, ages 25 to 64",8,p0);
     pr("First language English",9,p0); pr("First language French",10,p0); pr("Other first language",11,p0);
-    if(prs.length>=3) h+='<div class="sec" style="gap:12px"><h2 class="label">Who lives here</h2><div class="card"><div class="crows" style="margin-top:0;border-top:0">'+prs.join('')+'</div></div><p class="note">From the 2021 Census. Household income is before tax, for 2020, and is the middle household. “Degree” means a bachelor’s degree or higher. First language is the language a person learned first and still understands. Counts in small places are rounded, so they are rough.</p></div>';
+    if(prs.length>=3) h+='<details class="who"><summary>Who lives here<span class="hint"> · age, income</span></summary><div class="crows" style="margin-top:8px;border-top:0">'+prs.join('')+'</div><p class="note">From the 2021 Census. Household income is before tax, for 2020, and is the middle household. “Degree” means a bachelor’s degree or higher. First language is the language a person learned first and still understands. Counts in small places are rounded, so they are rough.</p></details>';
   }
   if(R.home && t.v){
     h+='<div class="sec" style="gap:12px"><h2 class="label">What homes cost here</h2><div class="card"><div class="price">'+money(R.home.cur,t.v[0])+'</div><div class="d">Typical (median) '+esc(R.home.what||"home value")+' in '+(t.v[2]?esc(t.v[2])+' (the larger council that '+esc(t.name)+' is now part of)':esc(t.name))+', '+esc(R.home.when)+'. Across '+esc(R.name)+': '+money(R.home.cur,R.home.base[0])+'.'+(t.v[1]?' The average, which expensive homes pull up, is '+money(R.home.cur,t.v[1])+'.':'')+'</div></div><p class="note">'+R.home.note+'</p></div>';
