@@ -108,6 +108,17 @@ details p{margin:10px 0 0;font-size:15px;color:var(--muted)}
 .hbar{flex:1;height:14px;background:var(--track,#E3DCCB);border-radius:7px;overflow:hidden}
 .hbar i{display:block;height:100%;background:var(--green);border-radius:7px}
 .hv{flex:0 0 78px;text-align:right;font-weight:600}
+.vsh{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vsn{display:flex;flex-direction:column;gap:4px;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-decoration:none;color:var(--ink)}
+.vsn b{font-size:21px;line-height:1.15;overflow-wrap:anywhere}
+.vsn small{font-size:13px;color:var(--muted)}
+.vsn .sw{margin-bottom:4px}
+.vsr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.vsr .lbl{font-size:13px;font-weight:600;color:var(--muted);text-align:center;max-width:96px}
+.vsr .val{font-size:17px;font-weight:600;text-align:center;overflow-wrap:anywhere}
+.vsr .dot{min-width:0;justify-self:center}
+.vsr:last-child{border-bottom:1px solid var(--line)}
+.vsb .pr .track{flex:1}
 .twin{text-decoration:none;color:var(--ink)}
 .twin .h{font-size:19px}
 .dots{display:flex;gap:18px;margin:12px 2px 4px}
@@ -254,7 +265,7 @@ function viewMain(){
     h+= ios? 'In Safari, tap the Share button, then <b>Add to Home Screen</b>.' : 'In your browser menu, choose <b>Install app</b> or <b>Add to Home screen</b>.';
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">Install now</button></div>';
   }
-  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England and Wales), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 35</p>';
+  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England and Wales), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 36</p>';
   app.innerHTML=h;
 
   var q=document.getElementById("q"), res=document.getElementById("results"), home=document.getElementById("home");
@@ -395,7 +406,8 @@ function viewTown(id){
     for(var ci=1;ci<C.labels.length;ci++){ if(cv[ci]===null||cv[ci]===undefined) continue; h+='<div class="crow"><span>'+esc(C.labels[ci])+'</span><span><b>'+cv[ci].toFixed(1)+'</b> <small>'+(C.baseName||'England')+' '+C.base[ci].toFixed(1)+'</small></span></div>'; }
     h+='</div></div><p class="note">'+esc(C.note)+'</p><p class="note">'+esc(C.source)+'</p></div>';
   }
-  h+='<a class="btn" href="#/c/'+t.id+'">Compare side by side'+ARROW+'</a>';
+  h+='<a class="btn" href="#/vs/'+t.id+'">Compare with another town'+ARROW+'</a>';
+  h+='<a class="btn ghost" href="#/c/'+t.id+'">Compare with all of '+esc(R.name)+ARROW+'</a>';
   if(R.hist && t.h) h+='<a class="btn ghost" href="#/h/'+t.id+'">Then and now: '+R.hist.year+' to 2021'+ARROW+'</a>';
   h+='<details><summary>About these numbers</summary>'+R.about.replace(/\{name\}/g,esc(t.name))+'</details>';
   h+='<div class="spacer"></div><p class="note">'+esc(R.source)+'</p>';
@@ -519,11 +531,122 @@ function useLocation(){
   },{timeout:15000,maximumAge:600000});
 }
 
+/* ---------- two-town compare ---------- */
+function sameKind(a,b){ var A=REG[a.reg], B=REG[b.reg]; return A.cc===B.cc && A.ind.join("|")===B.ind.join("|") && A.occ.join("|")===B.occ.join("|"); }
+function vsRow(a,u){
+  var s=(u.p? esc(u.kind)+' · '+fmt(u.p)+' people' : fmt(u.w)+' people in work')+' · '+esc(REG[u.reg].name);
+  return '<a class="row" href="#/vs/'+a.id+'/'+u.id+'"><span class="nm">'+esc(u.name)+'<small>'+s+'</small></span>'+ARROW+'</a>';
+}
+function viewPick(aid){
+  var a=BYID[aid]; if(!a) return viewMissing();
+  document.title="Compare "+a.name+" · Now Entering";
+  var pool=TOWNS.filter(function(u){ return u.id!==a.id && sameKind(a,u); });
+  var h='<a class="back" href="#/t/'+a.id+'">'+BACK+esc(a.name)+'</a>';
+  h+='<h1 id="h1" tabindex="-1" style="font-size:32px">Compare '+esc(a.name)+' with…</h1>';
+  h+='<div class="field"><label for="q2">Another town'+(REG[a.reg].cc==="ca"?' (any province)':'')+'</label><input id="q2" type="search" placeholder="Start typing a town name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"></div>';
+  h+='<div id="r2"></div>';
+  app.innerHTML=h;
+  var out=document.getElementById("r2"), q=document.getElementById("q2");
+  function bypop(x,y){return y.w-x.w;}
+  function suggest(){
+    var seen={}, h2='', tw=twins(a).best&&twins(a).best.t;
+    function block(title,arr){ arr=arr.filter(function(u){ if(!u||seen[u.id]||u.id===a.id||!sameKind(a,u)) return false; seen[u.id]=1; return true; }); if(!arr.length) return ''; return '<div class="label" style="padding:14px 0 8px">'+title+'</div><div class="list">'+arr.map(function(u){return vsRow(a,u);}).join('')+'</div>'; }
+    h2+=block("Most similar jobs",[tw]);
+    h2+=block("Looked at recently",recents().map(function(id){return BYID[id];}));
+    h2+=block("Biggest in "+esc(REG[a.reg].name),pool.filter(function(u){return u.reg===a.reg;}).sort(bypop).slice(0,4));
+    out.innerHTML=h2;
+  }
+  suggest();
+  q.addEventListener("input",function(){
+    var s=norm(q.value); if(!s){ suggest(); return; }
+    var ss=s.replace(/ /g,""), st=[], has=[];
+    pool.forEach(function(u){
+      var n=u._n||(u._n=norm(u.name)), nn=u._nn||(u._nn=n.replace(/ /g,""));
+      var al=u._a||(u._a=(u.alt? u.alt.split(" | ") : []).map(function(x){return norm(x);}));
+      if(n.indexOf(s)===0||(ss.length>=3&&nn.indexOf(ss)===0)) st.push(u);
+      else if(n.indexOf(" "+s)>=0||n.indexOf(s)>0) has.push(u);
+      else if(REG[u.reg].includes){ for(var j=0;j<al.length;j++){ if(al[j].indexOf(s)===0||al[j].indexOf(" "+s)>=0){ has.push(u); break; } } }
+    });
+    var list=st.sort(bypop).concat(has.sort(bypop)).slice(0,8), fuzzy=false;
+    if(!list.length && s.length>=4){
+      var lim=Math.max(1,Math.floor(ss.length/4)), fz=[];
+      pool.forEach(function(u){
+        var nn=u._nn||(u._nn=(u._n||(u._n=norm(u.name))).replace(/ /g,"")), best=99;
+        for(var k=-1;k<=1;k++){ var d=lev(ss,nn.slice(0,ss.length+k)); if(d<best) best=d; }
+        if(best<=lim){ u._fd=best; fz.push(u); }
+      });
+      fz.sort(function(x,y){return x._fd-y._fd||y.w-x.w;}); list=fz.slice(0,6); fuzzy=list.length>0;
+    }
+    out.innerHTML = list.length? '<div class="list" style="margin-top:12px">'+(fuzzy?'<p class="note" style="margin:4px 2px 8px">No exact match. Did you mean:</p>':'')+list.map(function(u){return vsRow(a,u);}).join('')+'</div>' : '<p class="msg" style="margin-top:12px">No match for “'+esc(q.value.trim())+'”.</p>';
+  });
+}
+function vsDot(v){ var cls=v==null?'na':v>=60?'g':v>=40?'o':'r'; return '<span class="dot"><span class="c '+cls+'">'+(v==null?'–':v)+'</span></span>'; }
+function viewVs(aid,bid){
+  var a=BYID[aid], b=BYID[bid]; if(!a||!b) return viewMissing();
+  if(a.id===b.id||!sameKind(a,b)) return viewPick(aid);
+  var Ra=REG[a.reg], Rb=REG[b.reg], A=analyse(a), B=analyse(b), sa=a.sc||[], sb=b.sc||[];
+  document.title=a.name+" and "+b.name+" · Now Entering";
+  function sub(t){ return t.p? esc(t.kind)+' · '+fmt(t.p)+' people' : fmt(t.w)+' people in work'; }
+  var h='<a class="back" href="#/t/'+a.id+'">'+BACK+esc(a.name)+'</a>';
+  h+='<h1 id="h1" tabindex="-1" style="font-size:30px">'+esc(a.name)+' or '+esc(b.name)+'?</h1>';
+  h+='<div class="vsh"><a class="vsn" href="#/t/'+a.id+'"><i class="sw"></i><b>'+esc(a.name)+'</b><small>'+sub(a)+'<br>'+esc(Ra.name)+'</small></a><a class="vsn" href="#/t/'+b.id+'"><i class="sw on"></i><b>'+esc(b.name)+'</b><small>'+sub(b)+'<br>'+esc(Rb.name)+'</small></a></div>';
+  if(a.w<300||b.w<300) h+='<p class="msg warn">One of these is a small place, and the census rounds counts, so its numbers are rough.</p>';
+  // circles
+  var dots=[['Affordable',0],['Safety',1],['Food nearby',3]], rows='', ahead=[], behind=[], anyv=false;
+  dots.forEach(function(d){
+    var x=sa[d[1]], y=sb[d[1]];
+    if(x!=null||y!=null) anyv=true;
+    if(x!=null&&y!=null&&Math.abs(x-y)>=10){ (x>y?ahead:behind).push(d[0]); }
+    rows+='<div class="vsr">'+vsDot(x)+'<span class="lbl">'+d[0]+'</span>'+vsDot(y)+'</div>';
+  });
+  if(anyv){
+    h+='<div class="sec" style="gap:0"><h2 class="label" style="padding-bottom:6px">At a glance</h2>'+rows+'</div>';
+    var kn=[];
+    if(ahead.length) kn.push(esc(a.name)+' scores higher on '+ahead.join(' and ')+'.');
+    if(behind.length) kn.push(esc(b.name)+' scores higher on '+behind.join(' and ')+'.');
+    if(!kn.length) kn.push('These two score about the same on the circles.');
+    h+='<div class="know"><div class="k">Quick read</div><div class="t">'+kn.join(' ')+'</div></div>';
+    h+='<p class="note">Out of 100, higher is better. Green is 60 or more, orange 40 to 59, red under 40, grey means no figure.'+(Ra.cc==="gb"?' Scores compare places within England and Wales only.':'')+'</p>';
+  }
+  // facts
+  var f='';
+  function frow(lbl,x,y){ f+='<div class="vsr"><span class="val">'+x+'</span><span class="lbl">'+lbl+'</span><span class="val">'+y+'</span></div>'; }
+  if(a.p&&b.p) frow('Population',fmt(a.p),fmt(b.p));
+  frow('People in work',fmt(a.w),fmt(b.w));
+  if(Ra.home&&a.v&&b.v&&Ra.home.cur===Rb.home.cur) frow('Typical home',money(Ra.home.cur,a.v[0]),money(Ra.home.cur,b.v[0]));
+  if(sa[5]||sb[5]){ var cw=function(c){ return !c? 'No' : c[0]==='in'? 'Yes' : '~'+c[0]+' km'; }; frow('Costco',cw(sa[5]),cw(sb[5])); }
+  h+='<div class="sec" style="gap:0"><h2 class="label" style="padding-bottom:6px">The basics</h2>'+f+'</div>';
+  if(Ra.home&&a.v&&b.v) h+='<p class="note">'+(Ra.cc==="ca"?'Home values are owners’ own estimates from the 2021 Census.':'Home prices are the middle price paid for existing homes sold in the year to March 2026.')+(a.v[2]||b.v[2]?' Some councils are shown with the larger council they are now part of.':'')+'</p>';
+  // jobs
+  var ids=A.ind.map(function(x,k){return {k:k,a:x.here,b:B.ind[k].here};});
+  var top=ids.slice().sort(function(x,y){return Math.max(y.a,y.b)-Math.max(x.a,x.b);}).slice(0,6);
+  var mx=0; top.forEach(function(x){ mx=Math.max(mx,x.a,x.b); }); mx=mx||1;
+  h+='<div class="sec vsb" style="gap:20px"><h2 class="label">What people do for a living</h2><div class="legend"><span><i class="sw"></i>'+esc(a.name)+'</span><span><i class="sw on"></i>'+esc(b.name)+'</span></div>';
+  top.forEach(function(x){
+    h+='<div class="pair"><div class="nm">'+esc(Ra.ind[x.k])+'</div>';
+    h+='<div class="pr"><div class="track"><div class="fill" style="width:'+Math.max(1,x.a/mx*100).toFixed(1)+'%"></div></div><span class="v">'+pct(x.a)+'</span></div>';
+    h+='<div class="pr"><div class="track"><div class="fill on" style="width:'+Math.max(1,x.b/mx*100).toFixed(1)+'%"></div></div><span class="v">'+pct(x.b)+'</span></div></div>';
+  });
+  h+='</div>';
+  var diffs=ids.filter(function(x){return Math.max(x.a,x.b)>=0.03;}).sort(function(x,y){return Math.abs(y.a-y.b)-Math.abs(x.a-x.b);}).slice(0,3);
+  if(diffs.length){
+    h+='<div class="know"><div class="k">Biggest differences</div><div class="t">'+diffs.map(function(x){ return esc(Ra.ind[x.k])+': '+pct(x.a)+' in '+esc(a.name)+', '+pct(x.b)+' in '+esc(b.name)+'.'; }).join('<br>')+'</div></div>';
+  }
+  h+='<p class="note" style="font-weight:600">Their jobs are '+Math.round(alike(a,b)*100)+'% alike.</p>';
+  h+='<a class="btn" href="#/vs/'+b.id+'/'+a.id+'">Swap them'+ARROW+'</a>';
+  h+='<a class="btn ghost" href="#/vs/'+a.id+'">Pick a different second town'+ARROW+'</a>';
+  var srcs=[Ra.source]; if(Rb.source!==Ra.source) srcs.push(Rb.source);
+  h+='<div class="spacer"></div><p class="note">'+srcs.map(esc).join(' ')+' Share of working people who live in each place. Numbers are rounded.</p>';
+  app.innerHTML=h;
+}
+
 /* ---------- router ---------- */
 function route(){
   var h=location.hash||"#/", m;
   document.title="Now Entering";
   if((m=h.match(/^#\/t\/([a-z0-9-]+)$/))) viewTown(m[1]);
+  else if((m=h.match(/^#\/vs\/([a-z0-9-]+)\/([a-z0-9-]+)$/))) viewVs(m[1],m[2]);
+  else if((m=h.match(/^#\/vs\/([a-z0-9-]+)$/))) viewPick(m[1]);
   else if((m=h.match(/^#\/c\/([a-z0-9-]+)$/))) viewCompare(m[1]);
   else if((m=h.match(/^#\/h\/([a-z0-9-]+)$/))) viewHistory(m[1]);
   else viewMain();
