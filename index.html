@@ -144,6 +144,7 @@ var app = document.getElementById("app");
 
 function sum(a){ var s=0; for(var k=0;k<a.length;k++) s+=a[k]; return s; }
 function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function lev(a,b){ var m=a.length,n=b.length,i,j,p=[],c; for(j=0;j<=n;j++) p[j]=j; for(i=1;i<=m;i++){ var d=p[0]; p[0]=i; for(j=1;j<=n;j++){ c=p[j]; p[j]=Math.min(p[j]+1,p[j-1]+1,d+(a.charCodeAt(i-1)===b.charCodeAt(j-1)?0:1)); d=c; } } return p[n]; }
 function norm(s){ return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim(); }
 function lc(s){ return /^[A-Z]{2}/.test(s)? s : s.charAt(0).toLowerCase()+s.slice(1); }
 function money(c,n){ return c+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,","); }
@@ -253,7 +254,7 @@ function viewMain(){
     h+= ios? 'In Safari, tap the Share button, then <b>Add to Home Screen</b>.' : 'In your browser menu, choose <b>Install app</b> or <b>Add to Home screen</b>.';
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">Install now</button></div>';
   }
-  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England and Wales), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 33</p>';
+  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England and Wales), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 34</p>';
   app.innerHTML=h;
 
   var q=document.getElementById("q"), res=document.getElementById("results"), home=document.getElementById("home");
@@ -289,9 +290,20 @@ function viewMain(){
     var list=starts.sort(bypop).concat(has.sort(bypop));
     if(grp.length){ list=list.filter(function(t){return grp.indexOf(t)<0;}).slice(0,6); }
     else list=list.slice(0,8);
+    var fuzzy=false;
+    if(!list.length && !grp.length && s.length>=4){
+      var ss2=s.replace(/ /g,""), lim=Math.max(1,Math.floor(ss2.length/4)), fz=[];
+      TOWNS.forEach(function(t){
+        if(t.reg!==cur) return;
+        var nn=(t._nn||(t._nn=(t._n||(t._n=norm(t.name))).replace(/ /g,""))), best=99;
+        for(var k=-1;k<=1;k++){ var d=lev(ss2,nn.slice(0,ss2.length+k)); if(d<best) best=d; }
+        if(best<=lim){ t._fd=best; fz.push(t); }
+      });
+      fz.sort(function(a,b){return a._fd-b._fd||b.w-a.w;}); list=fz.slice(0,6); fuzzy=list.length>0;
+    }
     home.classList.add("hidden"); res.classList.remove("hidden");
     var rows=function(a){return a.map(function(t){return townRow(t,t._hit);}).join('');};
-    res.innerHTML = grp.length? head+rows(grp)+(list.length?'<p class="note" style="margin:14px 2px 8px">Other matches</p>'+rows(list):'') : list.length? rows(list) : '<p class="msg">No match for “'+esc(q.value.trim())+'” in '+esc(R.name)+'. Check the country above.</p>';
+    res.innerHTML = grp.length? head+rows(grp)+(list.length?'<p class="note" style="margin:14px 2px 8px">Other matches</p>'+rows(list):'') : list.length? (fuzzy?'<p class="note" style="margin:4px 2px 8px">No exact match for “'+esc(q.value.trim())+'”. Did you mean:</p>':'')+rows(list) : '<p class="msg">No match for “'+esc(q.value.trim())+'” in '+esc(R.name)+'. Check the country above.</p>';
   });
   document.getElementById("loc").addEventListener("click",useLocation);
   document.getElementById("selc").addEventListener("change",function(){
