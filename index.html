@@ -102,7 +102,8 @@ details p{margin:10px 0 0;font-size:15px;color:var(--muted)}
 .chip:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .row .rk{flex:none;width:28px;text-align:right;font-weight:600;color:var(--muted);font-size:15px}
 .row .dot{min-width:0}
-.who .hint{font-weight:400;color:var(--muted);font-size:14px}
+.who .hint,.recent .hint{font-weight:400;color:var(--muted);font-size:14px}
+.recent .list .row:first-child{border-top:0}
 .who .crows .crow:last-child{border-bottom:0}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:var(--ink)}
 .segb{flex:1;min-height:48px;border:0;background:#fff;color:var(--ink);font:600 15px var(--body);cursor:pointer;padding:0 8px}
@@ -232,7 +233,7 @@ function recents(){
   return r.filter(function(id){return BYID[id];});
 }
 function pushRecent(id){
-  var r=recents().filter(function(x){return x!==id;}); r.unshift(id); store("ne.recent",JSON.stringify(r.slice(0,3)));
+  var r=recents().filter(function(x){return x!==id;}); r.unshift(id); store("ne.recent",JSON.stringify(r.slice(0,10)));
 }
 function townRow(t,hit){
   var s = t.p? esc(t.kind)+' · '+fmt(t.p)+' people' : esc(REG[t.reg].name)+' · '+fmt(t.w)+' people in work';
@@ -266,7 +267,7 @@ function viewMain(){
   h+='<button type="button" class="btn" id="loc">'+PIN+'Use my location</button><p class="msg hidden" id="locmsg" role="status"></p></div>';
   h+='<div id="results" class="list hidden" aria-live="polite"></div>';
   h+='<div id="home" class="sec" style="gap:0">';
-  if(rec.length){ h+='<div class="label" style="padding-bottom:8px">Looked at recently</div><div class="list">'+rec.map(function(t){return townRow(t);}).join('')+'</div><div style="height:22px"></div>'; }
+  if(rec.length){ h+='<details class="recent" style="margin-bottom:22px"><summary>Looked at recently<span class="hint"> · '+rec.length+'</span></summary><div class="list" style="margin-top:8px">'+rec.map(function(t){return townRow(t);}).join('')+'</div></details>'; }
   if(suggest.length) h+='<div class="label" style="padding-bottom:8px">Try one</div><div class="list">'+suggest.map(function(t){return townRow(t);}).join('')+'</div>';
   h+='<a class="btn ghost" href="#/best" style="margin-top:16px">See the best places'+ARROW+'</a>';
   h+='<p class="note" style="margin-top:12px">'+esc(R.countText.replace("{n}",fmt(R.count)))+'</p></div>';
@@ -275,7 +276,7 @@ function viewMain(){
     h+= ios? 'In Safari, tap the Share button, then <b>Add to Home Screen</b>.' : 'In your browser menu, choose <b>Install app</b> or <b>Add to Home screen</b>.';
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">Install now</button></div>';
   }
-  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England and Wales), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 41</p>';
+  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England and Wales), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 42</p>';
   app.innerHTML=h;
 
   var q=document.getElementById("q"), res=document.getElementById("results"), home=document.getElementById("home");
