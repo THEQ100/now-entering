@@ -267,7 +267,7 @@ function viewMain(){
     h+= ios? 'In Safari, tap the Share button, then <b>Add to Home Screen</b>.' : 'In your browser menu, choose <b>Install app</b> or <b>Add to Home screen</b>.';
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">Install now</button></div>';
   }
-  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England and Wales), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 38</p>';
+  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England and Wales), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 39</p>';
   app.innerHTML=h;
 
   var q=document.getElementById("q"), res=document.getElementById("results"), home=document.getElementById("home");
@@ -409,13 +409,13 @@ function viewTown(id){
     for(var ci=1;ci<C.labels.length;ci++){ if(cv[ci]===null||cv[ci]===undefined) continue; h+='<div class="crow"><span>'+esc(C.labels[ci])+'</span><span><b>'+Math.round(cv[ci])+'</b> <small>'+esc(C.baseName)+' '+Math.round(C.base[ci])+'</small></span></div>'; }
     var f0=ctr.findIndex(function(x){return x!==null&&x!==undefined;});
     if(f0>=0&&f0<ctr.length-1&&ctr[ctr.length-1]!=null){ h+='<div class="crow"><span>Since '+esc(C.years[f0])+'</span><span><b>'+Math.round(ctr[f0])+' to '+Math.round(ctr[ctr.length-1])+'</b> <small>'+esc(C.baseName)+' '+Math.round(C.baseTrend[f0])+' to '+Math.round(C.baseTrend[C.baseTrend.length-1])+'</small></span></div>'; }
-    h+='</div></div><p class="note">'+esc(C.note)+'</p><p class="note">'+esc(C.source)+'</p></div>';
+    h+='</div></div><details><summary>About these crime figures</summary><p>'+esc(C.note)+'</p><p>'+esc(C.source)+'</p></details></div>';
   } else if(R.crime && t.cr){
     var C=R.crime, cv=t.cr[0], csc=t.cr[1], clo=t.cr[2];
     h+='<div class="sec" style="gap:12px"><h2 class="label">Crime recorded here</h2><div class="card"><div class="price">'+Math.round(cv[0])+'<span class="pu"> per 1,000 residents</span></div><div class="d">Crimes recorded by the police, '+esc(C.when)+'. '+(C.baseName||'England')+' overall: '+Math.round(C.base[0])+'. A higher rate than '+clo+' of the other '+(C.areas-1)+' council areas in '+(C.baseName||'England')+' that have figures.'+(csc?' The police report this area together with others as “'+esc(csc)+'”, so the figure covers all of it.':'')+'</div>';
     h+='<div class="crows">';
     for(var ci=1;ci<C.labels.length;ci++){ if(cv[ci]===null||cv[ci]===undefined) continue; h+='<div class="crow"><span>'+esc(C.labels[ci])+'</span><span><b>'+cv[ci].toFixed(1)+'</b> <small>'+(C.baseName||'England')+' '+C.base[ci].toFixed(1)+'</small></span></div>'; }
-    h+='</div></div><p class="note">'+esc(C.note)+'</p><p class="note">'+esc(C.source)+'</p></div>';
+    h+='</div></div><details><summary>About these crime figures</summary><p>'+esc(C.note)+'</p><p>'+esc(C.source)+'</p></details></div>';
   }
   h+='<a class="btn" href="#/vs/'+t.id+'">Compare with another town'+ARROW+'</a>';
   h+='<a class="btn ghost" href="#/c/'+t.id+'">Compare with all of '+esc(R.name)+ARROW+'</a>';
