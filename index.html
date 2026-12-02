@@ -110,11 +110,11 @@ details p{margin:10px 0 0;font-size:15px;color:var(--muted)}
 .hv{flex:0 0 78px;text-align:right;font-weight:600}
 .twin{text-decoration:none;color:var(--ink)}
 .twin .h{font-size:19px}
-.dots{display:flex;gap:22px;margin:14px 2px 6px}
-.dot{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:64px}
-.dot .c{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 20px var(--body);color:#fff}
+.dots{display:flex;gap:18px;margin:12px 2px 4px}
+.dot{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:60px}
+.dot .c{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 15px var(--body);color:#fff}
 .dot .c.g{background:#2f8f4e}.dot .c.o{background:#e08a14}.dot .c.r{background:#cc3b2e}.dot .c.na{background:transparent;border:2px dashed var(--muted);color:var(--muted)}
-.dot .l{font-size:13px;font-weight:600;color:var(--ink);text-align:center}
+.dot .l{font-size:12px;font-weight:600;color:var(--ink);text-align:center}
 .how{margin:6px 2px 10px;font-size:14px}.how summary{cursor:pointer;color:var(--muted)}.how p{margin:8px 0}
 .pu{font-size:15px;font-weight:600;color:var(--muted);font-family:var(--body)}
 .crows{margin-top:10px;border-top:1px solid var(--line)}
@@ -252,7 +252,7 @@ function viewMain(){
     h+= ios? 'In Safari, tap the Share button, then <b>Add to Home Screen</b>.' : 'In your browser menu, choose <b>Install app</b> or <b>Add to Home screen</b>.';
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">Install now</button></div>';
   }
-  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 23</p>';
+  h+='<div class="spacer"></div><p class="note">Adapted from Statistics Canada ('+Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return REG[k].name;}).join(', ')+') and the Office for National Statistics (England), 2021 censuses. Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.</p><p class="note" id="build" style="margin-top:6px">Build 24</p>';
   app.innerHTML=h;
 
   var q=document.getElementById("q"), res=document.getElementById("results"), home=document.getElementById("home");
