@@ -315,7 +315,7 @@ function viewMain(){
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">'+T("Install now","Installer maintenant")+'</button></div>';
   }
   var caNames=Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return rn(REG[k]);}).join(', ');
-  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland and the Northern Ireland Statistics and Research Agency. Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland et de la Northern Ireland Statistics and Research Agency. Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0.')+'</p><p class="note" id="build" style="margin-top:6px">Build 49</p>';
+  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland and the Northern Ireland Statistics and Research Agency. Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland et de la Northern Ireland Statistics and Research Agency. Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0.')+'</p><p class="note" id="build" style="margin-top:6px">Build 50</p>';
   app.innerHTML=h;
 
   var q=document.getElementById("q"), res=document.getElementById("results"), home=document.getElementById("home");
@@ -732,7 +732,8 @@ function viewVs(aid,bid){
 }
 
 /* ---------- best places ---------- */
-var BEST={country:null,scope:null,m:1,z:null,show:25};
+function redraw(){ var y=window.scrollY; route(); window.scrollTo(0,y); }
+var BEST={country:null,scope:null,m:1,z:null,show:25,worst:false};
 function viewBest(){
   var cur=store("ne.country"); if(!REG[cur]) cur="on";
   var R=REG[cur], country=R.country||"Other", gb=R.cc==="gb";
@@ -752,12 +753,13 @@ function viewBest(){
     if((t.p||t.w)<th) return false;
     return val(t)!=null;
   });
-  pool.sort(function(a,b){ return val(b)-val(a) || (b.p||b.w)-(a.p||a.w); });
+  pool.sort(function(a,b){ return (BEST.worst? val(a)-val(b) : val(b)-val(a)) || (b.p||b.w)-(a.p||a.w); });
   var shown=pool.slice(0,BEST.show);
   document.title=T("Best places","Meilleurs endroits")+" · Now Entering";
   var h='<a class="back" href="#/">'+BACK+T("Search","Recherche")+'</a>';
-  h+='<h1 id="h1" tabindex="-1" style="font-size:32px">'+T("The best places","Les meilleurs endroits")+'</h1>';
+  h+='<h1 id="h1" tabindex="-1" style="font-size:32px">'+(BEST.worst? T("The lowest scores","Les scores les plus bas") : T("The best places","Les meilleurs endroits"))+'</h1>';
   h+='<div class="chips" role="group" aria-label="'+T("Rank by","Classer par")+'">'+mets.map(function(x){ return '<button type="button" class="chip" data-m="'+x[1]+'" aria-pressed="'+(x[1]===m)+'">'+x[0]+'</button>'; }).join('')+'</div>';
+  h+='<div class="chips" role="group" aria-label="'+T("Order","Ordre")+'"><button type="button" class="chip" data-w="0" aria-pressed="'+(!BEST.worst)+'">'+T("Best first","Meilleurs d’abord")+'</button><button type="button" class="chip" data-w="1" aria-pressed="'+BEST.worst+'">'+T("Worst first","Pires d’abord")+'</button></div>';
   h+='<div class="field"><label class="label" for="bs">'+T("Where","Où")+'</label><select class="sel" id="bs">'+regs.map(function(k){ return '<option value="'+k+'"'+(k===sc?' selected':'')+'>'+esc(X(REG[k].label))+'</option>'; }).join('')+'<option value="all"'+(sc==="all"?' selected':'')+'>'+(country==="Canada"?T('All of Canada','Tout le Canada'):T('England and Wales together','England and Wales together'))+'</option></select></div>';
   h+='<div class="field"><label class="label" for="bz">'+T("Size","Taille")+'</label><select class="sel" id="bz">'+sizes.map(function(v,i){ return '<option value="'+i+'"'+(i===BEST.z?' selected':'')+'>'+(v? fmt(v)+(gb?' or more people in work':T(' or more people',' personnes ou plus')) : T('Any size','Toutes les tailles'))+'</option>'; }).join('')+'</select></div>';
   if(!pool.length) h+='<p class="msg">'+T("No places match. Try a smaller size.","Aucun endroit ne correspond. Essayez une taille plus petite.")+'</p>';
@@ -772,10 +774,11 @@ function viewBest(){
   var notes={1:T('Safety is based on crimes the police record, so only places we could match to a police service are listed.','La sécurité repose sur les crimes enregistrés par la police : seuls les endroits que nous avons pu rattacher à un service de police figurent dans la liste.'),0:T('Affordable compares home prices with what people earn, so only places with both figures are listed.','L’abordabilité compare le prix des maisons aux revenus : seuls les endroits qui ont les deux chiffres figurent dans la liste.'),3:T('Food nearby is how easily people can get to a food store.','Épiceries à proximité mesure la facilité avec laquelle les gens peuvent se rendre à un commerce d’alimentation.'),'-1':T('All three is the average of Affordable, Safety and Food nearby, for places that have all three figures.','« Les trois » est la moyenne de l’abordabilité, de la sécurité et des épiceries à proximité, pour les endroits qui ont les trois chiffres.')};
   h+='<p class="note">'+T('Out of 100, higher is better. ','Sur 100; plus c’est élevé, mieux c’est. ')+notes[m]+T(' Scores compare places within '+(gb?'England and Wales':'Canada')+' only. Small places swing a lot from year to year, so bigger places are shown by default.',' Les scores comparent seulement des endroits du Canada. Les petits endroits varient beaucoup d’une année à l’autre : les plus grands sont donc affichés par défaut.')+'</p>';
   app.innerHTML=h;
-  Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(b){ b.addEventListener("click",function(){ BEST.m=parseInt(b.getAttribute("data-m"),10); BEST.show=25; viewBest(); }); });
-  document.getElementById("bs").addEventListener("change",function(){ BEST.scope=this.value; BEST.show=25; viewBest(); });
-  document.getElementById("bz").addEventListener("change",function(){ BEST.z=parseInt(this.value,10); BEST.show=25; viewBest(); });
-  var mb=document.getElementById("bmore"); if(mb) mb.addEventListener("click",function(){ BEST.show+=25; var y=window.scrollY; viewBest(); window.scrollTo(0,y); });
+  Array.prototype.forEach.call(document.querySelectorAll(".chip[data-m]"),function(b){ b.addEventListener("click",function(){ BEST.m=parseInt(b.getAttribute("data-m"),10); BEST.show=25; redraw(); }); });
+  Array.prototype.forEach.call(document.querySelectorAll(".chip[data-w]"),function(b){ b.addEventListener("click",function(){ BEST.worst=b.getAttribute("data-w")==="1"; BEST.show=25; redraw(); }); });
+  document.getElementById("bs").addEventListener("change",function(){ BEST.scope=this.value; BEST.show=25; redraw(); });
+  document.getElementById("bz").addEventListener("change",function(){ BEST.z=parseInt(this.value,10); BEST.show=25; redraw(); });
+  var mb=document.getElementById("bmore"); if(mb) mb.addEventListener("click",function(){ BEST.show+=25; redraw(); });
 }
 
 /* ---------- router ---------- */

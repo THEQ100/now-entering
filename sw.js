@@ -1,4 +1,4 @@
-const CACHE = 'now-entering-b49';
+const CACHE = 'now-entering-b50';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
