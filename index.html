@@ -102,6 +102,8 @@ details p{margin:10px 0 0;font-size:15px;color:var(--muted)}
 .segb:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
 .sw.then{background:#9AB3A5}
 .pr .fill.then{background:#9AB3A5}
+.twin{text-decoration:none;color:var(--ink)}
+.twin .h{font-size:19px}
 .price{font-family:var(--head);font-weight:700;font-size:32px;line-height:1.1;margin-bottom:4px}
 .spacer{flex:1}
 .hidden{display:none!important}
@@ -147,6 +149,30 @@ function analyse(t){
   var more = ind.filter(function(x){return x.here>=0.03 && x.r>=1.3;}).sort(function(a,b){return b.r-a.r;}).slice(0,2);
   var less = ind.filter(function(x){return x.on>=0.04 && x.r<=0.77;}).sort(function(a,b){return a.r-b.r;}).slice(0,1);
   return {ind:ind, byHere:byHere, occ:occ.sort(function(a,b){return b.here-a.here;}), more:more, less:less, small:t.w<300};
+}
+var SHARES={};
+function shares(t){
+  if(SHARES[t.id]) return SHARES[t.id];
+  var ti=sum(t.i)||1, to=sum(t.o)||1;
+  return SHARES[t.id]={i:t.i.map(function(x){return x/ti;}), o:t.o.map(function(x){return x/to;})};
+}
+function alike(a,b){
+  var x=shares(a), y=shares(b), si=0, so=0, k;
+  for(k=0;k<x.i.length;k++) si+=Math.min(x.i[k],y.i[k]);
+  for(k=0;k<x.o.length;k++) so+=Math.min(x.o[k],y.o[k]);
+  return (si+so)/2;
+}
+var TWINS={};
+function twins(t){
+  if(TWINS[t.id]) return TWINS[t.id];
+  var best=null, worst=null;
+  TOWNS.forEach(function(u){
+    if(u.id===t.id || u.reg!==t.reg || u.w<1000 || /unorganized/i.test(u.kind)) return;
+    var s=alike(t,u);
+    if(!best||s>best.s) best={t:u,s:s};
+    if(!worst||s<worst.s) worst={t:u,s:s};
+  });
+  return TWINS[t.id]={best:best,worst:worst};
 }
 function timesWords(r){
   if(r>=2.7) return "About "+Math.round(r)+" times the average";
@@ -263,6 +289,15 @@ function viewTown(id){
   a.more.forEach(function(x){ h+='<div class="card"><div class="h">'+esc(x.label)+'</div><div class="d">'+pct(x.here)+' here, '+pct(x.on)+' across '+esc(R.name)+'. <b>'+timesWords(x.r)+'.</b></div></div>'; });
   a.less.forEach(function(x){ h+='<div class="card"><div class="h">'+esc(x.label)+'</div><div class="d">'+pct(x.here)+' here, '+pct(x.on)+' across '+esc(R.name)+'. <b class="less">'+lessWords(x.r)+'.</b></div></div>'; });
   h+='</div>';
+  if(t.w>=300){
+    var tw=twins(t);
+    if(tw.best && tw.worst){
+      h+='<div class="sec" style="gap:12px"><h2 class="label">Work twin</h2>';
+      h+='<a class="card twin" href="#/t/'+tw.best.t.id+'"><div class="d">Most similar jobs in '+esc(R.name)+'</div><div class="h">'+esc(tw.best.t.name)+'</div><div class="d">'+Math.round(tw.best.s*100)+'% alike</div></a>';
+      h+='<a class="card twin" href="#/t/'+tw.worst.t.id+'"><div class="d">Least similar jobs in '+esc(R.name)+'</div><div class="h">'+esc(tw.worst.t.name)+'</div><div class="d">'+Math.round(tw.worst.s*100)+'% alike</div></a>';
+      h+='<p class="note">“Alike” compares the share of people in each kind of industry and job. Only places with at least 1,000 working people are considered.</p></div>';
+    }
+  }
   if(R.home && t.v){
     h+='<div class="sec" style="gap:12px"><h2 class="label">What homes cost here</h2><div class="card"><div class="price">'+money(R.home.cur,t.v[0])+'</div><div class="d">Typical (median) home value in '+esc(t.name)+', '+esc(R.home.when)+'. Across '+esc(R.name)+': '+money(R.home.cur,R.home.base[0])+'.'+(t.v[1]?' The average, which expensive homes pull up, is '+money(R.home.cur,t.v[1])+'.':'')+'</div></div><p class="note">'+R.home.note+'</p></div>';
   }
