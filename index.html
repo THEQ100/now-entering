@@ -60,6 +60,9 @@ input::placeholder{color:var(--muted)}
 .sign .k{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
 .sign .t{font-family:var(--head);font-weight:700;font-size:40px;line-height:1.05;overflow-wrap:anywhere}
 .sign .s{font-size:15px}
+a.sign{text-decoration:none;color:#fff}
+.sign .go{font-size:13px;font-weight:600;opacity:.9;margin-top:4px}
+a.sign:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
 .hl{font-size:19px;line-height:1.25}
 .sec{display:flex;flex-direction:column;gap:14px}
 .bar{display:flex;flex-direction:column;gap:6px}
@@ -173,7 +176,7 @@ function X(s){ if(PL!=="fr"||s==null) return s; var m=FR.map[s]; return m===unde
 function rn(R){ var f=PL==="fr"&&FR.reg[R.key]; return f? f.n : R.name; }
 function rf(R,form){ var f=PL==="fr"&&FR.reg[R.key]; return f? f[form] : R.name; }
 Object.keys(REG).forEach(function(k){ var R=REG[k]; R.key=k; R.bi=sum(R.base.i); R.bo=sum(R.base.o); });
-var BUILD = "64";
+var BUILD = "65";
 var TOWNS = [], BYID = {}, LOADED = {}, FRLOADED = {}, ID2REG = {};
 Object.keys(D.idx).forEach(function(k){ D.idx[k].forEach(function(id){ ID2REG[id]=k; }); });
 /* the places come in one file per province, nation or territory, fetched the first time they are needed */
@@ -356,7 +359,7 @@ function viewMain(){
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">'+T("Install now","Installer maintenant")+'</button></div>';
   }
   var caNames=Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return rn(REG[k]);}).join(', ');
-  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland and the Northern Ireland Statistics and Research Agency. Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland et de la Northern Ireland Statistics and Research Agency. Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 64</p>';
+  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland and the Northern Ireland Statistics and Research Agency. Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland et de la Northern Ireland Statistics and Research Agency. Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 65</p>';
   app.innerHTML=h;
 
   var q=document.getElementById("q"), res=document.getElementById("results"), home=document.getElementById("home");
@@ -433,7 +436,8 @@ function viewTown(id){
   document.title=t.name+" · Now Entering";
   var h='';
   h+='<a class="back" href="#/">'+BACK+T("Search","Recherche")+'</a>';
-  h+='<div class="sign"><div class="k">'+T("Now entering","Bienvenue à")+'</div><div class="t" id="h1" tabindex="-1">'+esc(t.name)+'</div><div class="s">'+(t.p? T('Population ','Population : ')+fmt(t.p)+' · '+esc(X(t.kind))+', '+esc(rname) : fmt(t.w)+T(' people in work',' personnes en emploi')+' · '+esc(rname))+'</div></div>';
+  var mapUrl="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(t.name+", "+rname);
+  h+='<a class="sign" href="'+esc(mapUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(t.name)+T(": see it on Google Maps (opens in a new tab)"," : voir sur Google Maps (s’ouvre dans un nouvel onglet)")+'"><div class="k">'+T("Now entering","Bienvenue à")+'</div><div class="t" id="h1" tabindex="-1">'+esc(t.name)+'</div><div class="s">'+(t.p? T('Population ','Population : ')+fmt(t.p)+' · '+esc(X(t.kind))+', '+esc(rname) : fmt(t.w)+T(' people in work',' personnes en emploi')+' · '+esc(rname))+'</div><div class="go">'+T("See it on Google Maps","Voir sur Google Maps")+' ↗</div></a>';
   if(a.small) h+='<p class="msg warn">'+T("This is a small place, and the census rounds counts, so these numbers are rough.","C’est un petit endroit, et le recensement arrondit les nombres : ces chiffres sont donc approximatifs.")+'</p>';
   if(t.sc){
     var S=R.score||{}, dots=[[dotName(0),t.sc[0]],[dotName(1),t.sc[1]],[dotName(3),t.sc[3]==null?null:t.sc[3]]];
