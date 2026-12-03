@@ -315,7 +315,7 @@ function viewMain(){
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">'+T("Install now","Installer maintenant")+'</button></div>';
   }
   var caNames=Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return rn(REG[k]);}).join(', ');
-  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland and the Northern Ireland Statistics and Research Agency. Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland et de la Northern Ireland Statistics and Research Agency. Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0.')+'</p><p class="note" id="build" style="margin-top:6px">Build 58</p>';
+  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland and the Northern Ireland Statistics and Research Agency. Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland et de la Northern Ireland Statistics and Research Agency. Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0.')+'</p><p class="note" id="build" style="margin-top:6px">Build 59</p>';
   app.innerHTML=h;
 
   var q=document.getElementById("q"), res=document.getElementById("results"), home=document.getElementById("home");
@@ -456,6 +456,10 @@ function viewTown(id){
   if(R.home && t.v){
     h+='<div class="sec" style="gap:12px"><h2 class="label">'+T("What homes cost here","Combien coûtent les maisons ici")+'</h2><div class="card"><div class="price">'+money(R.home.cur,t.v[0])+'</div><div class="d">'+T((R.home.med===false?'Typical ':'Typical (median) ')+esc(R.home.what||"home value")+' in '+(t.v[2]?esc(t.v[2])+' (the larger council that '+esc(t.name)+' is now part of)':esc(t.name))+', '+esc(R.home.when)+'. Across '+esc(R.name)+': '+money(R.home.cur,R.home.base[0])+'.'+(t.v[1]?' The average, which expensive homes pull up, is '+money(R.home.cur,t.v[1])+'.':''),
       esc(X(R.home.what||"home value")).replace(/^./,function(c){return c.toUpperCase();})+' typique (médiane) : '+(t.v[2]?esc(t.v[2])+' (le plus grand conseil dont '+esc(t.name)+' fait maintenant partie)':esc(t.name))+', '+esc(X(R.home.when))+'. Dans l’ensemble '+esc(du)+' : '+money(R.home.cur,R.home.base[0])+'.'+(t.v[1]?' La moyenne, que les maisons chères tirent vers le haut, est de '+money(R.home.cur,t.v[1])+'.':''))+'</div></div><p class="note">'+X(R.home.note)+'</p></div>';
+  }
+  if(R.home){
+    var gbq=R.cc==="gb", qs=fr? "prix moyen maison "+t.name+" "+rn(R) : t.name+", "+rn(R)+" average "+(gbq?"house":"home")+" price";
+    h+='<a class="btn ghost" href="https://www.google.com/search?q='+encodeURIComponent(qs)+'" target="_blank" rel="noopener noreferrer">'+T("See current prices","Voir les prix actuels")+' ↗</a>';
   }
   if(R.home && t.v && t.hp){
     var L=R.home.labels, ser=t.hp, mx=Math.max.apply(null,ser.filter(function(x){return x;}));
