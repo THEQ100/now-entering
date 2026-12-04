@@ -60,6 +60,8 @@ input::placeholder{color:var(--muted)}
 .sign .k{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
 .sign .t{font-family:var(--head);font-weight:700;font-size:40px;line-height:1.05;overflow-wrap:anywhere}
 .sign .s{font-size:15px}
+.mixrow{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.mixrow>span{font-weight:600}
 .hsign{text-decoration:none;color:#fff;margin:4px 0 16px}
 .hsign .t{font-size:36px;min-height:2.1em;display:flex;align-items:center}
 .hsign .t,.hsign .s{transition:opacity .35s ease}
@@ -185,7 +187,7 @@ Object.keys(REG).forEach(function(k){ var R=REG[k], B=R.tpl&&REG[R.tpl]; if(!B||
   Object.keys(B).forEach(function(f){ if(R[f]===undefined) R[f]=B[f]; });
   R.home=Object.assign({},B.home,R.home); R.people=Object.assign({},B.people,R.people); });
 Object.keys(REG).forEach(function(k){ var R=REG[k]; R.key=k; R.bi=sum(R.base.i); R.bo=sum(R.base.o); });
-var BUILD = "69";
+var BUILD = "70";
 var TOWNS = [], BYID = {}, LOADED = {}, FRLOADED = {}, ID2REG = {};
 Object.keys(D.idx).forEach(function(k){ D.idx[k].forEach(function(id){ ID2REG[id]=k; }); });
 /* the places come in one file per province, nation or territory, fetched the first time they are needed */
@@ -369,7 +371,7 @@ function viewMain(){
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">'+T("Install now","Installer maintenant")+'</button></div>';
   }
   var caNames=Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return rn(REG[k]);}).join(', ');
-  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 69</p>';
+  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 70</p>';
   app.innerHTML=h;
   (function(){
     var a=document.getElementById("hsign"); if(!a) return;
@@ -849,12 +851,12 @@ function redraw(){ var y=window.scrollY; route(); window.scrollTo(0,y); }
 function bestRegs(country){
   return Object.keys(REG).filter(function(k){return (REG[k].country||"Other")===country && REG[k].scored;}).sort(function(a,b){ return X(REG[a].label).localeCompare(X(REG[b].label),PL==="fr"?"fr":"en"); });
 }
-var BEST={country:null,scope:null,m:1,z:null,show:25,worst:false};
+var BEST={country:null,scope:null,m:1,z:null,show:25,worst:false,mix:{0:1,1:1,3:1}};
 function viewBest(){
   var cur=store("ne.country"); if(!REG[cur]) cur="on";
   var R=REG[cur], country=R.country||"Other", gb=R.cc==="gb", us=R.cc==="us";
   setPage(R);
-  if(BEST.country!==country){ BEST.country=country; BEST.scope=cur; BEST.z=null; BEST.show=25; }
+  if(BEST.country!==country){ BEST.country=country; BEST.scope=cur; BEST.z=null; BEST.show=25; BEST.mix={0:1,1:1,3:1}; }
   var regs=bestRegs(country);
   if(BEST.scope!=="all" && regs.indexOf(BEST.scope)<0) BEST.scope=regs.indexOf(cur)>=0? cur : regs[0];
   var sizes=gb? [0,10000,25000,50000,100000] : us? [0,5000,10000,25000,50000] : [0,1000,5000,10000,50000];
@@ -865,8 +867,9 @@ function viewBest(){
   var th=sizes[BEST.z], sc=BEST.scope, m=BEST.m;
   var mets=[[dotName(1),1],[dotName(0),0],[dotName(3),3]].filter(function(x){ return has[x[1]]; });
   if(has.all) mets.push([T("All three","Les trois"),-1]);
+  if([0,1,3].filter(function(i){return has[i];}).length>=2) mets.push([T("Your mix","Votre mélange"),-2]);
   if(!mets.some(function(x){return x[1]===m;}) && mets.length){ m=BEST.m=mets[0][1]; }
-  function val(t){ if(m>=0) return t.sc[m]; var a=t.sc[0],b=t.sc[1],c=t.sc[3]; return (a==null||b==null||c==null)? null : Math.round((a+b+c)/3); }
+  function val(t){ if(m===-2){ var tot=0,wt=0; for(var q=0;q<3;q++){ var i=[0,1,3][q], w=BEST.mix[i]; if(!w||!has[i]) continue; if(t.sc[i]==null) return null; tot+=t.sc[i]*w; wt+=w; } return wt? Math.round(tot/wt) : null; } if(m>=0) return t.sc[m]; var a=t.sc[0],b=t.sc[1],c=t.sc[3]; return (a==null||b==null||c==null)? null : Math.round((a+b+c)/3); }
   var pool=TOWNS.filter(function(t){
     if(!t.sc || /unorganized/i.test(t.kind)) return false;
     if(sc!=="all" ? t.reg!==sc : (REG[t.reg].country||"Other")!==country) return false;
@@ -879,23 +882,30 @@ function viewBest(){
   var h='<a class="back" href="#/">'+BACK+T("Search","Recherche")+'</a>';
   h+='<h1 id="h1" tabindex="-1" style="font-size:32px">'+(BEST.worst? T("The lowest scores","Les scores les plus bas") : T("The best places","Les meilleurs endroits"))+'</h1>';
   h+='<div class="chips" role="group" aria-label="'+T("Rank by","Classer par")+'">'+mets.map(function(x){ return '<button type="button" class="chip" data-m="'+x[1]+'" aria-pressed="'+(x[1]===m)+'">'+x[0]+'</button>'; }).join('')+'</div>';
+  if(m===-2){
+    h+='<div class="field" style="margin-top:4px"><div class="label">'+T("How much does each one matter to you?","Quelle importance a chacun pour vous ?")+'</div>'+[1,0,3].filter(function(i){return has[i];}).map(function(i){
+      return '<div class="mixrow"><span>'+dotName(i)+'</span><div class="chips" role="group" aria-label="'+dotName(i)+'">'+[[0,T("Skip","Ignorer")],[1,T("Matters","Important")],[2,T("Matters most","Très important")]].map(function(o){ return '<button type="button" class="chip" data-mx="'+i+':'+o[0]+'" aria-pressed="'+(BEST.mix[i]===o[0])+'">'+o[1]+'</button>'; }).join('')+'</div></div>';
+    }).join('')+'</div>';
+  }
   h+='<div class="chips" role="group" aria-label="'+T("Order","Ordre")+'"><button type="button" class="chip" data-w="0" aria-pressed="'+(!BEST.worst)+'">'+T("Best first","Meilleurs d’abord")+'</button><button type="button" class="chip" data-w="1" aria-pressed="'+BEST.worst+'">'+T("Worst first","Pires d’abord")+'</button></div>';
   h+='<div class="field"><label class="label" for="bs">'+T("Where","Où")+'</label><select class="sel" id="bs">'+regs.map(function(k){ return '<option value="'+k+'"'+(k===sc?' selected':'')+'>'+esc(X(REG[k].label))+'</option>'; }).join('')+'<option value="all"'+(sc==="all"?' selected':'')+'>'+(country==="Canada"?T('All of Canada','Tout le Canada'):country==="United States"?'All of the United States':T('England and Wales together','England and Wales together'))+'</option></select></div>';
   h+='<div class="field"><label class="label" for="bz">'+T("Size","Taille")+'</label><select class="sel" id="bz">'+sizes.map(function(v,i){ return '<option value="'+i+'"'+(i===BEST.z?' selected':'')+'>'+(v? fmt(v)+(gb||us?' or more people in work':T(' or more people',' personnes ou plus')) : T('Any size','Toutes les tailles'))+'</option>'; }).join('')+'</select></div>';
-  if(!pool.length) h+='<p class="msg">'+T("No places match. Try a smaller size.","Aucun endroit ne correspond. Essayez une taille plus petite.")+'</p>';
+  if(!pool.length) h+='<p class="msg">'+(m===-2&&![0,1,3].some(function(k){return BEST.mix[k]&&has[k];})? T("Pick at least one thing that matters to you.","Choisissez au moins un critère qui compte pour vous.") : T("No places match. Try a smaller size.","Aucun endroit ne correspond. Essayez une taille plus petite."))+'</p>';
   else {
     h+='<div class="list" id="blist">'+shown.map(function(t,i){
       var s=(t.p? esc(X(t.kind))+' · '+fmt(t.p)+T(' people',' personnes') : fmt(t.w)+T(' people in work',' personnes en emploi'))+(sc==="all"?' · '+esc(rn(REG[t.reg])):'');
+      if(m===-2) s+=' · '+[0,1,3].filter(function(k){return BEST.mix[k]&&has[k];}).map(function(k){ return dotName(k)+' '+t.sc[k]; }).join(', ');
       return '<a class="row" href="#/t/'+t.id+'"><span class="rk">'+(i+1)+'</span><span class="nm">'+esc(t.name)+'<small>'+s+'</small></span>'+vsDot(val(t))+'</a>';
     }).join('')+'</div>';
     h+='<p class="note">'+T('Showing '+shown.length+' of '+fmt(pool.length)+' places.',shown.length+' endroits affichés sur '+fmt(pool.length)+'.')+'</p>';
     if(shown.length<pool.length) h+='<button type="button" class="btn ghost" id="bmore">'+T("Show 25 more","Afficher 25 de plus")+'</button>';
   }
-  var notes={1:T('Safety is based on crimes the police record, so only places we could match to a police service are listed.','La sécurité repose sur les crimes enregistrés par la police : seuls les endroits que nous avons pu rattacher à un service de police figurent dans la liste.'),0:T('Affordable compares home prices with what people earn, so only places with both figures are listed.','L’abordabilité compare le prix des maisons aux revenus : seuls les endroits qui ont les deux chiffres figurent dans la liste.'),3:T('Food nearby is how easily people can get to a food store.','Épiceries à proximité mesure la facilité avec laquelle les gens peuvent se rendre à un commerce d’alimentation.'),'-1':T('All three is the average of Affordable, Safety and Food nearby, for places that have all three figures.','« Les trois » est la moyenne de l’abordabilité, de la sécurité et des épiceries à proximité, pour les endroits qui ont les trois chiffres.')};
+  var notes={1:T('Safety is based on crimes the police record, so only places we could match to a police service are listed.','La sécurité repose sur les crimes enregistrés par la police : seuls les endroits que nous avons pu rattacher à un service de police figurent dans la liste.'),0:T('Affordable compares home prices with what people earn, so only places with both figures are listed.','L’abordabilité compare le prix des maisons aux revenus : seuls les endroits qui ont les deux chiffres figurent dans la liste.'),3:T('Food nearby is how easily people can get to a food store.','Épiceries à proximité mesure la facilité avec laquelle les gens peuvent se rendre à un commerce d’alimentation.'),'-2':T('Your mix is the average of the scores you did not skip, counting “Matters most” twice. Only places with figures for all of them are listed.','Votre mélange est la moyenne des cotes que vous n’avez pas ignorées, la mention « Très important » comptant double. Seuls les endroits qui ont tous ces chiffres figurent dans la liste.'),'-1':T('All three is the average of Affordable, Safety and Food nearby, for places that have all three figures.','« Les trois » est la moyenne de l’abordabilité, de la sécurité et des épiceries à proximité, pour les endroits qui ont les trois chiffres.')};
   h+='<p class="note">'+T('Out of 100, higher is better. ','Sur 100; plus c’est élevé, mieux c’est. ')+notes[m]+T(' Scores compare places within '+(gb?'England and Wales':us?'the United States':'Canada')+' only. Small places swing a lot from year to year, so bigger places are shown by default.',' Les scores comparent seulement des endroits du Canada. Les petits endroits varient beaucoup d’une année à l’autre : les plus grands sont donc affichés par défaut.')+'</p>';
   app.innerHTML=h;
   Array.prototype.forEach.call(document.querySelectorAll(".chip[data-m]"),function(b){ b.addEventListener("click",function(){ BEST.m=parseInt(b.getAttribute("data-m"),10); BEST.show=25; redraw(); }); });
   Array.prototype.forEach.call(document.querySelectorAll(".chip[data-w]"),function(b){ b.addEventListener("click",function(){ BEST.worst=b.getAttribute("data-w")==="1"; BEST.show=25; redraw(); }); });
+  Array.prototype.forEach.call(document.querySelectorAll(".chip[data-mx]"),function(b){ b.addEventListener("click",function(){ var a=b.getAttribute("data-mx").split(":"); BEST.mix[a[0]]=parseInt(a[1],10); BEST.show=25; redraw(); }); });
   document.getElementById("bs").addEventListener("change",function(){ BEST.scope=this.value; BEST.show=25; redraw(); });
   document.getElementById("bz").addEventListener("change",function(){ BEST.z=parseInt(this.value,10); BEST.show=25; redraw(); });
   var mb=document.getElementById("bmore"); if(mb) mb.addEventListener("click",function(){ BEST.show+=25; redraw(); });
