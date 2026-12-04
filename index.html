@@ -110,6 +110,9 @@ details p{margin:10px 0 0;font-size:15px;color:var(--muted)}
 .chip{min-height:44px;padding:0 16px;border:2px solid var(--green);border-radius:22px;background:transparent;color:var(--green);font:600 15px var(--body);cursor:pointer}
 .chip[aria-pressed=true]{background:var(--green);color:#fff}
 .chip:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.chip.mix,.mixrow .chip{border-color:var(--amber-edge);color:var(--amber-edge)}
+.chip.mix[aria-pressed=true],.mixrow .chip[aria-pressed=true]{background:var(--amber);border-color:var(--amber-edge);color:var(--ink)}
+.chip.mix:focus-visible,.mixrow .chip:focus-visible{outline-color:var(--ink)}
 .row .rk{flex:none;width:28px;text-align:right;font-weight:600;color:var(--muted);font-size:15px}
 .row .dot{min-width:0}
 .who .hint,.recent .hint{font-weight:400;color:var(--muted);font-size:14px}
@@ -187,7 +190,7 @@ Object.keys(REG).forEach(function(k){ var R=REG[k], B=R.tpl&&REG[R.tpl]; if(!B||
   Object.keys(B).forEach(function(f){ if(R[f]===undefined) R[f]=B[f]; });
   R.home=Object.assign({},B.home,R.home); R.people=Object.assign({},B.people,R.people); });
 Object.keys(REG).forEach(function(k){ var R=REG[k]; R.key=k; R.bi=sum(R.base.i); R.bo=sum(R.base.o); });
-var BUILD = "70";
+var BUILD = "71";
 var TOWNS = [], BYID = {}, LOADED = {}, FRLOADED = {}, ID2REG = {};
 Object.keys(D.idx).forEach(function(k){ D.idx[k].forEach(function(id){ ID2REG[id]=k; }); });
 /* the places come in one file per province, nation or territory, fetched the first time they are needed */
@@ -371,7 +374,7 @@ function viewMain(){
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">'+T("Install now","Installer maintenant")+'</button></div>';
   }
   var caNames=Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return rn(REG[k]);}).join(', ');
-  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 70</p>';
+  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 71</p>';
   app.innerHTML=h;
   (function(){
     var a=document.getElementById("hsign"); if(!a) return;
@@ -881,7 +884,7 @@ function viewBest(){
   document.title=T("Best places","Meilleurs endroits")+" · Now Entering";
   var h='<a class="back" href="#/">'+BACK+T("Search","Recherche")+'</a>';
   h+='<h1 id="h1" tabindex="-1" style="font-size:32px">'+(BEST.worst? T("The lowest scores","Les scores les plus bas") : T("The best places","Les meilleurs endroits"))+'</h1>';
-  h+='<div class="chips" role="group" aria-label="'+T("Rank by","Classer par")+'">'+mets.map(function(x){ return '<button type="button" class="chip" data-m="'+x[1]+'" aria-pressed="'+(x[1]===m)+'">'+x[0]+'</button>'; }).join('')+'</div>';
+  h+='<div class="chips" role="group" aria-label="'+T("Rank by","Classer par")+'">'+mets.map(function(x){ return '<button type="button" class="chip'+(x[1]===-2?' mix':'')+'" data-m="'+x[1]+'" aria-pressed="'+(x[1]===m)+'">'+x[0]+'</button>'; }).join('')+'</div>';
   if(m===-2){
     h+='<div class="field" style="margin-top:4px"><div class="label">'+T("How much does each one matter to you?","Quelle importance a chacun pour vous ?")+'</div>'+[1,0,3].filter(function(i){return has[i];}).map(function(i){
       return '<div class="mixrow"><span>'+dotName(i)+'</span><div class="chips" role="group" aria-label="'+dotName(i)+'">'+[[0,T("Skip","Ignorer")],[1,T("Matters","Important")],[2,T("Matters most","Très important")]].map(function(o){ return '<button type="button" class="chip" data-mx="'+i+':'+o[0]+'" aria-pressed="'+(BEST.mix[i]===o[0])+'">'+o[1]+'</button>'; }).join('')+'</div></div>';
