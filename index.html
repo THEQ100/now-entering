@@ -60,6 +60,11 @@ input::placeholder{color:var(--muted)}
 .sign .k{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
 .sign .t{font-family:var(--head);font-weight:700;font-size:40px;line-height:1.05;overflow-wrap:anywhere}
 .sign .s{font-size:15px}
+.savebtn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.savebtn[aria-pressed=true]{color:var(--green);border-color:var(--green)}
+.row .myl{flex:1;min-width:0;text-decoration:none;color:inherit;font-size:20px;font-weight:600;padding:10px 0}
+.row .mx{flex:none;width:44px;height:44px;border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer;border-radius:50%}
+.row .mx:hover,.row .mx:focus-visible{color:var(--ink);outline:2px solid var(--green)}
 .pct{flex:none;margin-left:auto;font:700 20px var(--body);color:var(--green);font-variant-numeric:tabular-nums}
 .mixrow{display:flex;flex-direction:column;gap:6px;margin:10px 0}
 .mixrow>span{font-weight:600}
@@ -191,7 +196,7 @@ Object.keys(REG).forEach(function(k){ var R=REG[k], B=R.tpl&&REG[R.tpl]; if(!B||
   Object.keys(B).forEach(function(f){ if(R[f]===undefined) R[f]=B[f]; });
   R.home=Object.assign({},B.home,R.home); R.people=Object.assign({},B.people,R.people); });
 Object.keys(REG).forEach(function(k){ var R=REG[k]; R.key=k; R.bi=sum(R.base.i); R.bo=sum(R.base.o); });
-var BUILD = "75";
+var BUILD = "76";
 var TOWNS = [], BYID = {}, LOADED = {}, FRLOADED = {}, ID2REG = {};
 Object.keys(D.idx).forEach(function(k){ D.idx[k].forEach(function(id){ ID2REG[id]=k; }); });
 /* the places come in one file per province, nation or territory, fetched the first time they are needed */
@@ -323,6 +328,44 @@ function dotName(i){ return i===0? T("Affordable","Abordabilité") : i===1? T("S
 function noFig(){ return T("no figure","aucun chiffre"); }
 
 /* ---------- views ---------- */
+/* ---------- My towns (saved on this phone only) ---------- */
+var HEART_O='<svg class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.700 3.700 4.500 7 4.500c2 0 3.700 1.100 5 3 1.300-1.900 3-3 5-3 3.300 0 5.400 3.200 4.200 6.600C19.500 15.900 12 20.500 12 20.500z"/></svg>';
+var HEART_F=HEART_O.replace('fill="none"','fill="currentColor"');
+function myTowns(){
+  var r=[]; try{ r=JSON.parse(store("ne.my")||"[]"); }catch(e){ r=[]; }
+  return (Array.isArray(r)? r : []).filter(function(e){ return e && e.id && e.n && REG[e.r]; });
+}
+function saveMy(list){ store("ne.my",JSON.stringify(list.slice(0,60))); }
+function isMy(id){ return myTowns().some(function(e){ return e.id===id; }); }
+function saveBtn(t){
+  var on=isMy(t.id);
+  return '<button type="button" class="btn ghost savebtn" data-save="'+t.id+'" aria-pressed="'+on+'">'+(on? HEART_F+T("Saved to My towns · tap to remove","Dans Mes villes · touchez pour retirer") : HEART_O+T("Save to My towns","Ajouter à Mes villes"))+'</button>';
+}
+function myRow(e){
+  var pop=e.p? fmt(e.p)+T(' people',' personnes') : fmt(e.w||0)+T(' people in work',' personnes en emploi');
+  return '<div class="row"><a class="nm myl" href="#/t/'+e.id+'">'+esc(e.n)+'<small>'+esc(X(e.k||""))+' · '+pop+' · '+esc(rn(REG[e.r]))+'</small></a><button type="button" class="mx" data-unsave="'+e.id+'" aria-label="'+esc(T("Remove ","Retirer "))+esc(e.n)+'">&#10005;</button></div>';
+}
+app.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("[data-save]");
+  if(b){
+    var id=b.getAttribute("data-save"), t=BYID[id]; if(!t) return;
+    var list=myTowns(), had=list.some(function(x){return x.id===id;});
+    if(had) list=list.filter(function(x){return x.id!==id;});
+    else list.unshift({id:id,n:t.name,k:t.kind,p:t.p||0,w:t.w||0,r:t.reg});
+    saveMy(list);
+    var on=!had; b.setAttribute("aria-pressed",on);
+    b.innerHTML=(on? HEART_F+T("Saved to My towns · tap to remove","Dans Mes villes · touchez pour retirer") : HEART_O+T("Save to My towns","Ajouter à Mes villes"));
+    return;
+  }
+  var u=e.target.closest&&e.target.closest("[data-unsave]");
+  if(u){
+    var uid=u.getAttribute("data-unsave"); saveMy(myTowns().filter(function(x){return x.id!==uid;}));
+    var row=u.closest(".row"); var box=document.getElementById("mybox");
+    if(row) row.parentNode.removeChild(row);
+    if(box && !box.querySelector(".row")) box.parentNode.removeChild(box);
+  }
+});
+
 function recents(){
   var r=[]; try{ r=JSON.parse(store("ne.recent")||"[]"); }catch(e){ r=[]; }
   return r.filter(function(id){return BYID[id];});
@@ -365,6 +408,8 @@ function viewMain(){
   h+='<button type="button" class="btn" id="loc">'+PIN+T("Use my location","Utiliser ma position")+'</button><p class="msg hidden" id="locmsg" role="status"></p></div>';
   h+='<div id="results" class="list hidden" aria-live="polite"></div>';
   h+='<div id="home" class="sec" style="gap:0">';
+  var myl=myTowns();
+  if(myl.length) h+='<div id="mybox" style="margin-bottom:22px"><div class="label" style="padding-bottom:8px">'+T("My towns","Mes villes")+'</div><div class="list">'+myl.map(myRow).join('')+'</div></div>';
   if(rec.length){ h+='<details class="recent" style="margin-bottom:22px"><summary>'+T("Looked at recently","Consultées récemment")+'<span class="hint"> · '+rec.length+'</span></summary><div class="list" style="margin-top:8px">'+rec.map(function(t){return townRow(t);}).join('')+'</div></details>'; }
   if(suggest.length) h+='<div class="label" style="padding-bottom:8px">'+T("Try one","Essayez-en une")+'</div><div class="list">'+suggest.map(function(t){return townRow(t);}).join('')+'</div>';
   h+='<a class="btn ghost" href="#/best" style="margin-top:16px">'+T("See the best places","Voir les meilleurs endroits")+ARROW+'</a>';
@@ -380,7 +425,7 @@ function viewMain(){
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">'+T("Install now","Installer maintenant")+'</button></div>';
   }
   var caNames=Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return rn(REG[k]);}).join(', ');
-  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 75</p>';
+  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 76</p>';
   app.innerHTML=h;
   (function(){
     var a=document.getElementById("hsign"); if(!a) return;
@@ -573,6 +618,7 @@ function viewTown(id){
   h+='<a class="btn" href="#/vs/'+t.id+'">'+T("Compare with another town","Comparer avec une autre ville")+ARROW+'</a>';
   h+='<a class="btn ghost" href="#/c/'+t.id+'">'+T('Compare with all of '+esc(R.name),'Comparer avec l’ensemble '+esc(du))+ARROW+'</a>';
   if(R.hist && t.h) h+='<a class="btn ghost" href="#/h/'+t.id+'">'+T('Then and now: '+R.hist.year+' to '+(R.hist.now||2021),'Hier et aujourd’hui : '+R.hist.year+' à '+(R.hist.now||2021))+ARROW+'</a>';
+  h+=saveBtn(t);
   h+=shareBtn(t.name+" — "+T("what people do for work","ce que les gens font comme travail"));
   h+='<details><summary>'+T("About these numbers","À propos de ces chiffres")+'</summary>'+X(R.about).replace(/\{name\}/g,esc(t.name))+'</details>';
   h+='<div class="spacer"></div><p class="note">'+esc(X(R.source))+'</p>';
