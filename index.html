@@ -60,6 +60,7 @@ input::placeholder{color:var(--muted)}
 .sign .k{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
 .sign .t{font-family:var(--head);font-weight:700;font-size:40px;line-height:1.05;overflow-wrap:anywhere}
 .sign .s{font-size:15px}
+.pct{flex:none;margin-left:auto;font:700 20px var(--body);color:var(--green);font-variant-numeric:tabular-nums}
 .mixrow{display:flex;flex-direction:column;gap:6px;margin:10px 0}
 .mixrow>span{font-weight:600}
 .hsign{text-decoration:none;color:#fff;margin:4px 0 16px}
@@ -190,7 +191,7 @@ Object.keys(REG).forEach(function(k){ var R=REG[k], B=R.tpl&&REG[R.tpl]; if(!B||
   Object.keys(B).forEach(function(f){ if(R[f]===undefined) R[f]=B[f]; });
   R.home=Object.assign({},B.home,R.home); R.people=Object.assign({},B.people,R.people); });
 Object.keys(REG).forEach(function(k){ var R=REG[k]; R.key=k; R.bi=sum(R.base.i); R.bo=sum(R.base.o); });
-var BUILD = "74";
+var BUILD = "75";
 var TOWNS = [], BYID = {}, LOADED = {}, FRLOADED = {}, ID2REG = {};
 Object.keys(D.idx).forEach(function(k){ D.idx[k].forEach(function(id){ ID2REG[id]=k; }); });
 /* the places come in one file per province, nation or territory, fetched the first time they are needed */
@@ -367,6 +368,7 @@ function viewMain(){
   if(rec.length){ h+='<details class="recent" style="margin-bottom:22px"><summary>'+T("Looked at recently","Consultées récemment")+'<span class="hint"> · '+rec.length+'</span></summary><div class="list" style="margin-top:8px">'+rec.map(function(t){return townRow(t);}).join('')+'</div></details>'; }
   if(suggest.length) h+='<div class="label" style="padding-bottom:8px">'+T("Try one","Essayez-en une")+'</div><div class="list">'+suggest.map(function(t){return townRow(t);}).join('')+'</div>';
   h+='<a class="btn ghost" href="#/best" style="margin-top:16px">'+T("See the best places","Voir les meilleurs endroits")+ARROW+'</a>';
+  h+='<a class="btn ghost" href="#/work" style="margin-top:10px">'+T("Find places by type of work","Trouver des endroits selon le type de travail")+ARROW+'</a>';
   h+='<p class="note" style="margin-top:12px">'+esc(X(R.countText).replace("{n}",fmt(R.count)))+'</p></div>';
   if(!standalone){
     h+='<div class="card" id="installbox"><div class="h">'+T("Put it on your phone","Installez-la sur votre téléphone")+'</div><div class="d">';
@@ -378,7 +380,7 @@ function viewMain(){
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">'+T("Install now","Installer maintenant")+'</button></div>';
   }
   var caNames=Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return rn(REG[k]);}).join(', ');
-  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 74</p>';
+  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 75</p>';
   app.innerHTML=h;
   (function(){
     var a=document.getElementById("hsign"); if(!a) return;
@@ -918,6 +920,62 @@ function viewBest(){
   var mb=document.getElementById("bmore"); if(mb) mb.addEventListener("click",function(){ BEST.show+=25; redraw(); });
 }
 
+/* ---------- top places for a type of work ---------- */
+var WORK={country:null,scope:null,occ:false,k:0,z:null,show:25};
+function workRegs(country,refKey){
+  var ref=JSON.stringify(REG[refKey].ind);
+  return Object.keys(REG).filter(function(k){ return (REG[k].country||"Other")===country && JSON.stringify(REG[k].ind)===ref; }).sort(function(a,b){ return X(REG[a].label).localeCompare(X(REG[b].label),PL==="fr"?"fr":"en"); });
+}
+function viewWork(){
+  var cur=store("ne.country"); if(!REG[cur]) cur="on";
+  var R=REG[cur], country=R.country||"Other", gb=R.cc==="gb", us=R.cc==="us";
+  setPage(R);
+  if(WORK.country!==country){ WORK.country=country; WORK.scope=cur; WORK.z=null; WORK.show=25; WORK.k=0; WORK.occ=false; }
+  var regs=workRegs(country,cur);
+  if(WORK.scope!=="all" && regs.indexOf(WORK.scope)<0) WORK.scope=cur;
+  var sizes=gb? [0,10000,25000,50000,100000] : us? [0,5000,10000,25000,50000] : [0,1000,5000,10000,50000];
+  if(WORK.z===null) WORK.z=gb?2:us?2:3;
+  var labels=WORK.occ? R.occ : R.ind;
+  if(WORK.k>=labels.length) WORK.k=0;
+  var k=WORK.k, sc=WORK.scope, th=sizes[WORK.z], key=WORK.occ? "o":"i";
+  var inScope=(sc==="all")? regs : [sc];
+  var pool=TOWNS.filter(function(t){
+    if(inScope.indexOf(t.reg)<0 || /unorganized/i.test(t.kind)) return false;
+    if((t.p||t.w)<th) return false;
+    return sum(t[key])>0;
+  }).map(function(t){ return {t:t,v:t[key][k]/sum(t[key])}; });
+  pool.sort(function(a,b){ return (b.v-a.v) || ((b.t.p||b.t.w)-(a.t.p||a.t.w)); });
+  var shown=pool.slice(0,WORK.show);
+  var typ=0, tot=0; inScope.forEach(function(r){ var B=REG[r]; typ+=(WORK.occ? B.base.o[k] : B.base.i[k]); tot+=(WORK.occ? B.bo : B.bi); });
+  typ=tot? typ/tot : 0;
+  function pct(v){ var x=v*100; return dec((x<10? x.toFixed(1) : String(Math.round(x))))+(PL==="fr"?" %":"%"); }
+  document.title=T("Top places for a type of work","Meilleurs endroits selon le type de travail")+" · Now Entering";
+  var h='<a class="back" href="#/">'+BACK+T("Search","Recherche")+'</a>';
+  h+='<h1 id="h1" tabindex="-1" style="font-size:32px">'+T("Find places by type of work","Trouver des endroits selon le type de travail")+'</h1>';
+  h+='<p class="note" style="margin-top:0">'+T("Pick a kind of work and see where the biggest share of people do it.","Choisissez un type de travail et voyez où la plus grande part des gens l’exercent.")+'</p>';
+  h+='<div class="chips" role="group" aria-label="'+T("Kind of list","Type de liste")+'"><button type="button" class="chip" data-wk="0" aria-pressed="'+(!WORK.occ)+'">'+T("Industry","Secteur")+'</button><button type="button" class="chip" data-wk="1" aria-pressed="'+WORK.occ+'">'+T("Kind of job","Type d’emploi")+'</button></div>';
+  h+='<div class="field"><label class="label" for="wt">'+T("Type of work","Type de travail")+'</label><select class="sel" id="wt">'+labels.map(function(l,i){ return '<option value="'+i+'"'+(i===k?' selected':'')+'>'+esc(X(l))+'</option>'; }).join('')+'</select></div>';
+  h+='<div class="field"><label class="label" for="ws">'+T("Where","Où")+'</label><select class="sel" id="ws">'+regs.map(function(r){ return '<option value="'+r+'"'+(r===sc?' selected':'')+'>'+esc(X(REG[r].label))+'</option>'; }).join('')+'<option value="all"'+(sc==="all"?' selected':'')+'>'+(country==="Canada"?T('All of Canada','Tout le Canada'):country==="United States"?'All of the United States':T('Everywhere in this list','Partout dans cette liste'))+'</option></select></div>';
+  h+='<div class="field"><label class="label" for="wz">'+T("Size","Taille")+'</label><select class="sel" id="wz">'+sizes.map(function(v,i){ return '<option value="'+i+'"'+(i===WORK.z?' selected':'')+'>'+(v? fmt(v)+(gb||us?' or more people in work':T(' or more people',' personnes ou plus')) : T('Any size','Toutes les tailles'))+'</option>'; }).join('')+'</select></div>';
+  if(!pool.length) h+='<p class="msg">'+T("No places match. Try a smaller size.","Aucun endroit ne correspond. Essayez une taille plus petite.")+'</p>';
+  else {
+    h+='<p class="note" style="margin:10px 2px 6px">'+T('Share of people in work who do ','Part des personnes en emploi qui font ')+'<b>'+esc(X(labels[k]))+'</b>. '+T('Typical for '+(sc==="all"? country : rn(REG[sc]))+': ','Moyenne pour '+(sc==="all"? country : rn(REG[sc]))+' : ')+pct(typ)+'.</p>';
+    h+='<div class="list" id="wlist">'+shown.map(function(o,i){
+      var t=o.t, s2=(t.p? esc(X(t.kind))+' · '+fmt(t.p)+T(' people',' personnes') : fmt(t.w)+T(' people in work',' personnes en emploi'))+(sc==="all"?' · '+esc(rn(REG[t.reg])):'');
+      return '<a class="row" href="#/t/'+t.id+'"><span class="rk">'+(i+1)+'</span><span class="nm">'+esc(t.name)+'<small>'+s2+'</small></span><span class="pct">'+pct(o.v)+'</span></a>';
+    }).join('')+'</div>';
+    h+='<p class="note">'+T('Showing '+shown.length+' of '+fmt(pool.length)+' places.',shown.length+' endroits affichés sur '+fmt(pool.length)+'.')+'</p>';
+    if(shown.length<pool.length) h+='<button type="button" class="btn ghost" id="wmore">'+T("Show 25 more","Afficher 25 de plus")+'</button>';
+  }
+  h+='<p class="note">'+T('This counts people aged 15 and over who live in each place and have a job. A town where many people drive out to work shows the jobs they drive to, not the jobs in the town. Small places swing a lot, so bigger places are shown by default.','Ces chiffres comptent les personnes de 15 ans et plus qui vivent dans chaque endroit et ont un emploi. Si beaucoup de gens travaillent ailleurs, ce sont leurs emplois qui sont comptés, pas ceux de l’endroit. Les petits endroits varient beaucoup : les plus grands sont donc affichés par défaut.')+'</p>';
+  app.innerHTML=h;
+  Array.prototype.forEach.call(document.querySelectorAll(".chip[data-wk]"),function(b){ b.addEventListener("click",function(){ WORK.occ=b.getAttribute("data-wk")==="1"; WORK.k=0; WORK.show=25; viewWork(); }); });
+  document.getElementById("wt").addEventListener("change",function(){ WORK.k=parseInt(this.value,10); WORK.show=25; viewWork(); });
+  document.getElementById("ws").addEventListener("change",function(){ WORK.scope=this.value; WORK.show=25; route(); });
+  document.getElementById("wz").addEventListener("change",function(){ WORK.z=parseInt(this.value,10); WORK.show=25; viewWork(); });
+  var wm=document.getElementById("wmore"); if(wm) wm.addEventListener("click",function(){ WORK.show+=25; viewWork(); });
+}
+
 /* ---------- router ---------- */
 var ROUTE_SEQ=0;
 function needFor(h){
@@ -927,6 +985,11 @@ function needFor(h){
   if((m=h.match(/^#\/vs\/([a-z0-9-]+)\/([a-z0-9-]+)$/))) return rg(m[1]).concat(rg(m[2]));
   if((m=h.match(/^#\/vs\/([a-z0-9-]+)$/))) return rg(m[1]);
   if(h==="#/sources") return [];
+  if(h==="#/work"){
+    var wc=REG[cur].country||"Other", wr=workRegs(wc,cur), ws=(WORK.country===wc)? WORK.scope : cur;
+    if(ws==="all") return wr;
+    return [wr.indexOf(ws)<0? cur : ws];
+  }
   if(h==="#/best"){
     var country=REG[cur].country||"Other", regs=bestRegs(country), sc=(BEST.country===country)? BEST.scope : cur;
     if(sc==="all") return regs;
@@ -951,6 +1014,7 @@ function render(){
   document.title="Now Entering";
   if((m=h.match(/^#\/t\/([a-z0-9-]+)$/))) viewTown(m[1]);
   else if(h==="#/best") viewBest();
+  else if(h==="#/work") viewWork();
   else if(h==="#/sources") viewSources();
   else if((m=h.match(/^#\/vs\/([a-z0-9-]+)\/([a-z0-9-]+)$/))) viewVs(m[1],m[2]);
   else if((m=h.match(/^#\/vs\/([a-z0-9-]+)$/))) viewPick(m[1]);
