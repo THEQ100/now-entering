@@ -196,7 +196,7 @@ Object.keys(REG).forEach(function(k){ var R=REG[k], B=R.tpl&&REG[R.tpl]; if(!B||
   Object.keys(B).forEach(function(f){ if(R[f]===undefined) R[f]=B[f]; });
   R.home=Object.assign({},B.home,R.home); R.people=Object.assign({},B.people,R.people); });
 Object.keys(REG).forEach(function(k){ var R=REG[k]; R.key=k; R.bi=sum(R.base.i); R.bo=sum(R.base.o); });
-var BUILD = "76";
+var BUILD = "77";
 var TOWNS = [], BYID = {}, LOADED = {}, FRLOADED = {}, ID2REG = {};
 Object.keys(D.idx).forEach(function(k){ D.idx[k].forEach(function(id){ ID2REG[id]=k; }); });
 /* the places come in one file per province, nation or territory, fetched the first time they are needed */
@@ -362,7 +362,7 @@ app.addEventListener("click",function(e){
     var uid=u.getAttribute("data-unsave"); saveMy(myTowns().filter(function(x){return x.id!==uid;}));
     var row=u.closest(".row"); var box=document.getElementById("mybox");
     if(row) row.parentNode.removeChild(row);
-    if(box && !box.querySelector(".row")) box.parentNode.removeChild(box);
+    if(box){ var left=box.querySelectorAll(".row").length; if(!left) box.parentNode.removeChild(box); else { var mc=document.getElementById("mycount"); if(mc) mc.textContent=" · "+left; } }
   }
 });
 
@@ -409,7 +409,7 @@ function viewMain(){
   h+='<div id="results" class="list hidden" aria-live="polite"></div>';
   h+='<div id="home" class="sec" style="gap:0">';
   var myl=myTowns();
-  if(myl.length) h+='<div id="mybox" style="margin-bottom:22px"><div class="label" style="padding-bottom:8px">'+T("My towns","Mes villes")+'</div><div class="list">'+myl.map(myRow).join('')+'</div></div>';
+  if(myl.length) h+='<details class="recent" id="mybox" style="margin-bottom:22px"><summary>'+T("My towns","Mes villes")+'<span class="hint" id="mycount"> · '+myl.length+'</span></summary><div class="list" style="margin-top:8px">'+myl.map(myRow).join('')+'</div></details>';
   if(rec.length){ h+='<details class="recent" style="margin-bottom:22px"><summary>'+T("Looked at recently","Consultées récemment")+'<span class="hint"> · '+rec.length+'</span></summary><div class="list" style="margin-top:8px">'+rec.map(function(t){return townRow(t);}).join('')+'</div></details>'; }
   if(suggest.length) h+='<div class="label" style="padding-bottom:8px">'+T("Try one","Essayez-en une")+'</div><div class="list">'+suggest.map(function(t){return townRow(t);}).join('')+'</div>';
   h+='<a class="btn ghost" href="#/best" style="margin-top:16px">'+T("See the best places","Voir les meilleurs endroits")+ARROW+'</a>';
@@ -425,7 +425,7 @@ function viewMain(){
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">'+T("Install now","Installer maintenant")+'</button></div>';
   }
   var caNames=Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return rn(REG[k]);}).join(', ');
-  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 76</p>';
+  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 77</p>';
   app.innerHTML=h;
   (function(){
     var a=document.getElementById("hsign"); if(!a) return;
