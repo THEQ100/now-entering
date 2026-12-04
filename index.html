@@ -196,7 +196,7 @@ Object.keys(REG).forEach(function(k){ var R=REG[k], B=R.tpl&&REG[R.tpl]; if(!B||
   Object.keys(B).forEach(function(f){ if(R[f]===undefined) R[f]=B[f]; });
   R.home=Object.assign({},B.home,R.home); R.people=Object.assign({},B.people,R.people); });
 Object.keys(REG).forEach(function(k){ var R=REG[k]; R.key=k; R.bi=sum(R.base.i); R.bo=sum(R.base.o); });
-var BUILD = "77";
+var BUILD = "78";
 var TOWNS = [], BYID = {}, LOADED = {}, FRLOADED = {}, ID2REG = {};
 Object.keys(D.idx).forEach(function(k){ D.idx[k].forEach(function(id){ ID2REG[id]=k; }); });
 /* the places come in one file per province, nation or territory, fetched the first time they are needed */
@@ -425,7 +425,7 @@ function viewMain(){
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">'+T("Install now","Installer maintenant")+'</button></div>';
   }
   var caNames=Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return rn(REG[k]);}).join(', ');
-  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 77</p>';
+  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="https://buymeacoffee.com/theq100" target="_blank" rel="noopener">\u2615 '+T("Buy me a coffee","Offrez-moi un caf\u00e9")+'</a> · <a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 78</p>';
   app.innerHTML=h;
   (function(){
     var a=document.getElementById("hsign"); if(!a) return;
@@ -701,7 +701,7 @@ function viewSources(){
   document.title="Now Entering";
   var P=function(pair){ return pair[LANG==="fr"?1:0]; };
   var h='<a class="back" href="#/">'+BACK+T("Search","Recherche")+'</a><h1 id="h1" tabindex="-1" style="font-size:30px">'+T("Sources and dates","Sources et dates")+'</h1>';
-  h+='<p class="lede">'+esc(P(SRC.intro))+'</p><p class="note">'+T("Data last checked: ","Données vérifiées pour la dernière fois : ")+esc(P(SRC.checked))+'. '+T("Build ","Version ")+esc(BUILD)+'.</p>';
+  h+='<p class="lede">'+esc(P(SRC.intro))+'</p><p class="note">'+T("Data last checked: ","Données vérifiées pour la dernière fois : ")+esc(P(SRC.checked))+'. '+T("Build ","Version ")+esc(BUILD)+'.</p><p class="note" style="margin-top:8px">'+T("Now Entering is free, with no ads. If it helped you, ","Now Entering est gratuit et sans publicit\u00e9. Si l\u2019appli vous a aid\u00e9, ")+'<a href="https://buymeacoffee.com/theq100" target="_blank" rel="noopener">'+T("you can buy me a coffee","vous pouvez m\u2019offrir un caf\u00e9")+'</a>.</p>';
   SRC.sections.forEach(function(s){
     h+='<div class="sec" style="margin-top:22px"><h2 class="label">'+esc(P(s[0]))+'</h2>';
     s[1].forEach(function(it){
