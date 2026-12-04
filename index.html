@@ -60,6 +60,11 @@ input::placeholder{color:var(--muted)}
 .sign .k{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
 .sign .t{font-family:var(--head);font-weight:700;font-size:40px;line-height:1.05;overflow-wrap:anywhere}
 .sign .s{font-size:15px}
+.hsign{text-decoration:none;color:#fff;margin:4px 0 16px}
+.hsign .t{font-size:36px;min-height:2.1em;display:flex;align-items:center}
+.hsign .t,.hsign .s{transition:opacity .35s ease}
+.hsign.fade .t,.hsign.fade .s{opacity:0}
+@media (prefers-reduced-motion:reduce){.hsign .t,.hsign .s{transition:none}}
 a.sign{text-decoration:none;color:#fff}
 .sign .go{font-size:13px;font-weight:600;opacity:.9;margin-top:4px}
 a.sign:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
@@ -180,7 +185,7 @@ Object.keys(REG).forEach(function(k){ var R=REG[k], B=R.tpl&&REG[R.tpl]; if(!B||
   Object.keys(B).forEach(function(f){ if(R[f]===undefined) R[f]=B[f]; });
   R.home=Object.assign({},B.home,R.home); R.people=Object.assign({},B.people,R.people); });
 Object.keys(REG).forEach(function(k){ var R=REG[k]; R.key=k; R.bi=sum(R.base.i); R.bo=sum(R.base.o); });
-var BUILD = "68";
+var BUILD = "69";
 var TOWNS = [], BYID = {}, LOADED = {}, FRLOADED = {}, ID2REG = {};
 Object.keys(D.idx).forEach(function(k){ D.idx[k].forEach(function(id){ ID2REG[id]=k; }); });
 /* the places come in one file per province, nation or territory, fetched the first time they are needed */
@@ -341,6 +346,7 @@ function viewMain(){
   var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   var h='';
   h+='<div class="brand"><img src="icons/icon-192.png" alt=""><span>Now Entering</span><button type="button" class="langbtn" id="lang" lang="'+(LANG==="fr"?"en":"fr")+'">'+(LANG==="fr"?"English":"Français")+'</button></div>';
+  h+='<a class="sign hsign" id="hsign" href="#/"><span class="k">'+T("Now entering","Vous entrez à")+'</span><span class="t"></span><span class="s"></span></a>';
   h+='<h1 id="h1" class="sr" tabindex="-1">'+T("Now Entering: what do people here do for work?","Now Entering : que font les gens d’ici comme travail ?")+'</h1>';
   h+='<p class="lede">'+T("Pick a town and see what its people do for a living, in plain English. Works without signal once installed.","Choisissez une ville et voyez, en langage simple, ce que font ses habitants dans la vie. Fonctionne sans signal une fois installée.")+'</p>';
   var CN={}; Object.keys(REG).forEach(function(k){ var c=REG[k].country||"Other"; (CN[c]=CN[c]||[]).push(k); });
@@ -363,8 +369,22 @@ function viewMain(){
     h+='</div><button type="button" class="btn ghost hidden" id="install" style="margin-top:10px">'+T("Install now","Installer maintenant")+'</button></div>';
   }
   var caNames=Object.keys(REG).filter(function(k){return REG[k].cc==='ca';}).map(function(k){return rn(REG[k]);}).join(', ');
-  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 68</p>';
+  h+='<div class="spacer"></div><p class="note">'+T('Adapted from Statistics Canada ('+caNames+'), the Office for National Statistics (England and Wales), National Records of Scotland, the Northern Ireland Statistics and Research Agency and the U.S. Census Bureau (American Community Survey 2020 to 2024). Censuses of 2021 (Scotland 2022). Rounded counts of people who live in each place. Contains public sector information licensed under the Open Government Licence v3.0. This site uses Census Bureau data but is not endorsed or certified by the Census Bureau.','Adapté de données de Statistique Canada ('+caNames+'), de l’Office for National Statistics (Angleterre et pays de Galles), des National Records of Scotland, de la Northern Ireland Statistics and Research Agency et du U.S. Census Bureau (American Community Survey). Recensements de 2021 (Écosse : 2022). Nombres arrondis de personnes qui vivent dans chaque endroit. Contient des informations du secteur public sous la licence Open Government Licence v3.0. Ce site utilise des données du Census Bureau, mais n’est ni approuvé ni certifié par celui-ci.')+'</p><p class="note" id="build" style="margin-top:6px"><a href="#/sources">'+T("Sources and dates","Sources et dates")+'</a> · Build 69</p>';
   app.innerHTML=h;
+  (function(){
+    var a=document.getElementById("hsign"); if(!a) return;
+    var SG=[["toronto","Toronto","Canada","Canada"],["ab-banff","Banff","Canada","Canada"],["nu-iqaluit","Iqaluit","Canada","Canada"],["ns-halifax","Halifax","Canada","Canada"],["mb-churchill","Churchill","Canada","Canada"],["yt-whitehorse","Whitehorse","Canada","Canada"],["us-ma-cambridge","Cambridge","United States","États-Unis"],["us-tx-austin","Austin","United States","États-Unis"],["us-ak-anchorage","Anchorage","United States","États-Unis"],["us-ga-savannah","Savannah","United States","États-Unis"],["eng-oxford","Oxford","United Kingdom","Royaume-Uni"],["sco-dundee-city","Dundee City","United Kingdom","Royaume-Uni"],["wal-cardiff","Cardiff","United Kingdom","Royaume-Uni"],["ni-belfast","Belfast","United Kingdom","Royaume-Uni"]];
+    var t=a.querySelector(".t"), sub=a.querySelector(".s"), i=Math.floor(Math.random()*SG.length);
+    function put(){ var g=SG[i]; t.textContent=g[1]; sub.textContent=(LANG==="fr"?g[3]:g[2])+" ›"; a.href="#/t/"+g[0]; a.setAttribute("aria-label",T("See ","Voir ")+g[1]); }
+    put();
+    if(window.__signT){ clearInterval(window.__signT); window.__signT=0; }
+    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    window.__signT=setInterval(function(){
+      if(!document.body.contains(a)){ clearInterval(window.__signT); window.__signT=0; return; }
+      a.classList.add("fade");
+      setTimeout(function(){ i=(i+1)%SG.length; put(); a.classList.remove("fade"); },380);
+    },3200);
+  })();
 
   var q=document.getElementById("q"), res=document.getElementById("results"), home=document.getElementById("home");
   q.addEventListener("input",function(){
